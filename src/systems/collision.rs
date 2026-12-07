@@ -3,7 +3,9 @@ use bevy::prelude::*;
 use crate::audio::Sound;
 use crate::clock::Clock;
 use crate::components::{Hit, Player, Rock};
-use crate::config::{BURST_SHIELD_BREAK, COL_NEAR, POPUP_NEAR_LIFT, SHIELD_BREAK_SHAKE};
+use crate::config::{
+    BURST_SHIELD_BREAK, COL_NEAR, COL_SMASH, POPUP_NEAR_LIFT, SHIELD_BREAK_SHAKE, SMASH_SHAKE,
+};
 use crate::data::Balance;
 use crate::resources::{Game, PowerUps};
 use crate::storage::save_best;
@@ -27,6 +29,18 @@ pub(crate) fn check_collision(
         let dist = pos.distance(ship);
         let reach = rock.radius + balance.player.radius;
         if dist < reach {
+            if power.smash > 0.0 {
+                let points =
+                    balance.pickups.smash_points * power.multiplier(balance.combo.max_multiplier);
+                game.score += points;
+                feedback.commands.entity(entity).despawn();
+                feedback.shake(SMASH_SHAKE);
+                feedback.play(Sound::ShieldBreak);
+                feedback.vibrate(balance.effects.vibrate_near_ms);
+                feedback.popup(format!("+{points}"), pos, COL_SMASH);
+                feedback.burst(pos, COL_SMASH, BURST_SHIELD_BREAK);
+                continue;
+            }
             if power.invuln > 0.0 {
                 continue;
             }

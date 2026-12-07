@@ -6,8 +6,8 @@ use crate::components::{
     BestText, ComboText, EffectBar, EffectIcon, PauseButton, PickupKind, ScorePop, ScoreText,
 };
 use crate::config::{
-    COL_GOLD, COL_MAGNET, COL_PANEL_SOFT, COL_SHIELD, COL_SLOW, COL_TEXT, COMBO_FADE_SECS,
-    COMBO_MIN_ALPHA, SCORE_POP_SCALE, SCORE_POP_SPEED,
+    COL_GOLD, COL_MAGNET, COL_PANEL_SOFT, COL_SHIELD, COL_SLOW, COL_SMASH, COL_TEXT,
+    COMBO_FADE_SECS, COMBO_MIN_ALPHA, SCORE_POP_SCALE, SCORE_POP_SPEED,
 };
 use crate::data::{Balance, Strings};
 use crate::loader::GameAssets;
@@ -113,6 +113,7 @@ fn spawn_effect_icons(commands: &mut Commands, assets: &GameAssets) {
         (PickupKind::Shield, COL_SHIELD),
         (PickupKind::Slow, COL_SLOW),
         (PickupKind::Magnet, COL_MAGNET),
+        (PickupKind::Smash, COL_SMASH),
     ];
     commands
         .spawn((
@@ -203,6 +204,7 @@ pub(crate) fn update_effects(
         PickupKind::Shield => power.shield as i32 as f32,
         PickupKind::Slow => power.slow / balance.pickups.slow_secs.max(0.01),
         PickupKind::Magnet => power.magnet / balance.pickups.magnet_secs.max(0.01),
+        PickupKind::Smash => power.smash / balance.pickups.smash_secs.max(0.01),
         PickupKind::Star => 0.0,
     };
     for (icon, node) in &mut icons {

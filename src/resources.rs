@@ -44,6 +44,7 @@ pub(crate) struct PowerUps {
     pub(crate) shield: bool,
     pub(crate) slow: f32,
     pub(crate) magnet: f32,
+    pub(crate) smash: f32,
     pub(crate) invuln: f32,
     pub(crate) combo: u32,
     pub(crate) combo_timer: f32,

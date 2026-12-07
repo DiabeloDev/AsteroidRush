@@ -6,8 +6,9 @@ use crate::clock::Clock;
 use crate::components::{Pickup, PickupKind, Player, ShieldRing};
 use crate::config::{
     BURST_POWER_UP, BURST_STAR, COL_BG, COL_GOLD, COL_MAGNET, COL_SHIELD, COL_SLOW, COL_SLOW_TINT,
-    INVULN_BLINK_ALPHA, INVULN_BLINK_HZ, PICKUP_MARGIN, PICKUP_SPIN, POPUP_STAR_LIFT,
-    SHIELD_RING_PULSE, SHIELD_RING_SIZE, SLOW_TINT_FADE_SECS, WORLD_W,
+    COL_SMASH, INVULN_BLINK_ALPHA, INVULN_BLINK_HZ, PICKUP_MARGIN, PICKUP_SPIN, POPUP_STAR_LIFT,
+    SHIELD_RING_PULSE, SHIELD_RING_SIZE, SLOW_TINT_FADE_SECS, SMASH_BLINK_SECS, SMASH_TINT,
+    WORLD_W,
 };
 use crate::data::Balance;
 use crate::loader::GameAssets;
@@ -21,6 +22,7 @@ fn pickup_color(kind: PickupKind) -> Color {
         PickupKind::Shield => COL_SHIELD,
         PickupKind::Slow => COL_SLOW,
         PickupKind::Magnet => COL_MAGNET,
+        PickupKind::Smash => COL_SMASH,
     }
 }
 
@@ -44,6 +46,7 @@ pub(crate) fn spawn_pickups(
         (PickupKind::Shield, cfg.shield_weight),
         (PickupKind::Slow, cfg.slow_weight),
         (PickupKind::Magnet, cfg.magnet_weight),
+        (PickupKind::Smash, cfg.smash_weight),
     ];
     let total: u32 = weights.iter().map(|(_, weight)| weight).sum();
     if total == 0 {
@@ -150,6 +153,11 @@ pub(crate) fn collect_pickups(
                 feedback.play(Sound::PowerUp);
                 feedback.burst(pos, color, BURST_POWER_UP);
             }
+            PickupKind::Smash => {
+                power.smash = cfg.smash_secs;
+                feedback.play(Sound::PowerUp);
+                feedback.burst(pos, color, BURST_POWER_UP);
+            }
         }
     }
 }
@@ -164,8 +172,15 @@ pub(crate) fn sync_shield(
 ) {
     let (player_entity, mut sprite) = player.into_inner();
     let blinking = power.invuln > 0.0 && (time.elapsed_secs() * INVULN_BLINK_HZ).sin() > 0.0;
+    let smash_fading = power.smash < SMASH_BLINK_SECS;
     sprite.color = if blinking {
         Color::WHITE.with_alpha(INVULN_BLINK_ALPHA)
+    } else if power.smash > 0.0 {
+        if smash_fading && (time.elapsed_secs() * INVULN_BLINK_HZ).sin() > 0.0 {
+            Color::WHITE
+        } else {
+            SMASH_TINT
+        }
     } else {
         Color::WHITE
     };

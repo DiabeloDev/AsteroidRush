@@ -48,7 +48,9 @@ fn write(key: &str, value: &str) -> Result<(), String> {
 }
 
 pub(crate) fn load_best() -> u32 {
-    read(BEST_KEY).and_then(|text| text.trim().parse().ok()).unwrap_or(0)
+    read(BEST_KEY)
+        .and_then(|text| text.trim().parse().ok())
+        .unwrap_or(0)
 }
 
 pub(crate) fn save_best(score: u32) {

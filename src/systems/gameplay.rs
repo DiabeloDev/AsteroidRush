@@ -115,6 +115,7 @@ fn advance_clock(
     game.elapsed += dt;
     power.slow = (power.slow - dt).max(0.0);
     power.magnet = (power.magnet - dt).max(0.0);
+    power.smash = (power.smash - dt).max(0.0);
     power.invuln = (power.invuln - dt).max(0.0);
     if power.combo > 0 {
         power.combo_timer -= dt;

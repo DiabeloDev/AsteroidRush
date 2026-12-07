@@ -87,6 +87,7 @@ pub(crate) enum PickupKind {
     Shield,
     Slow,
     Magnet,
+    Smash,
 }
 
 #[derive(Component)]

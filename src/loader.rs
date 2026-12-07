@@ -13,6 +13,7 @@ pub(crate) struct GameAssets {
     pub(crate) shield: Handle<Image>,
     pub(crate) slow: Handle<Image>,
     pub(crate) magnet: Handle<Image>,
+    pub(crate) smash: Handle<Image>,
     pub(crate) ring: Handle<Image>,
     pub(crate) dodge: Handle<AudioSource>,
     pub(crate) hit: Handle<AudioSource>,
@@ -31,6 +32,7 @@ impl GameAssets {
             PickupKind::Shield => &self.shield,
             PickupKind::Slow => &self.slow,
             PickupKind::Magnet => &self.magnet,
+            PickupKind::Smash => &self.smash,
         }
     }
 
@@ -57,6 +59,7 @@ pub(crate) fn embed_assets(app: &mut App) {
     embedded_asset!(app, "assets/shield.png");
     embedded_asset!(app, "assets/slow.png");
     embedded_asset!(app, "assets/magnet.png");
+    embedded_asset!(app, "assets/smash.png");
     embedded_asset!(app, "assets/shield_ring.png");
 }
 
@@ -75,6 +78,7 @@ pub(crate) fn load_assets(app: &mut App) -> GameAssets {
         shield: server.load("embedded://asteroid_rush/assets/shield.png"),
         slow: server.load("embedded://asteroid_rush/assets/slow.png"),
         magnet: server.load("embedded://asteroid_rush/assets/magnet.png"),
+        smash: server.load("embedded://asteroid_rush/assets/smash.png"),
         ring: server.load("embedded://asteroid_rush/assets/shield_ring.png"),
         dodge: audio.add(make_sfx(700.0, 1100.0, 0.07, 0.22, 0.0)),
         hit: audio.add(make_sfx(220.0, 40.0, 0.6, 0.6, 0.65)),
