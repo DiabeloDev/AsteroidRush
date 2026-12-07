@@ -119,13 +119,18 @@ pub(crate) fn load_balance() -> Balance {
     ron::from_str(BALANCE_RON).expect("invalid assets/data/balance.ron")
 }
 
+fn is_polish(locale: &str) -> bool {
+    let code = locale.trim().to_ascii_lowercase();
+    code == "pl" || code.starts_with("pl-") || code.starts_with("pl_")
+}
+
 pub(crate) fn load_strings() -> Strings {
-    let lang = std::env::var("ASTEROID_RUSH_LANG").unwrap_or_default();
-    let src = if lang.eq_ignore_ascii_case("pl") {
-        LANG_PL
-    } else {
-        LANG_EN
-    };
+    let locale = std::env::var("ASTEROID_RUSH_LANG")
+        .ok()
+        .filter(|value| !value.is_empty())
+        .or_else(sys_locale::get_locale)
+        .unwrap_or_default();
+    let src = if is_polish(&locale) { LANG_PL } else { LANG_EN };
     ron::from_str(src).expect("invalid language file")
 }
 
@@ -141,6 +146,16 @@ mod tests {
         for src in [LANG_EN, LANG_PL] {
             let s: Strings = ron::from_str(src).unwrap();
             assert!(!s.title.is_empty() && !s.game_over.is_empty());
+        }
+    }
+
+    #[test]
+    fn detects_polish_locales() {
+        for locale in ["pl", "pl-PL", "pl_PL", "PL-pl", " pl-PL "] {
+            assert!(is_polish(locale), "{locale}");
+        }
+        for locale in ["", "en-US", "de-DE", "plx", "fil-PH"] {
+            assert!(!is_polish(locale), "{locale}");
         }
     }
 }
