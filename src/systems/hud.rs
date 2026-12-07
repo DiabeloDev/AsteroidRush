@@ -1,0 +1,232 @@
+use bevy::color::Alpha;
+use bevy::prelude::*;
+use bevy::text::FontSize;
+
+use crate::components::{
+    BestText, ComboText, EffectBar, EffectIcon, PauseButton, PickupKind, ScorePop, ScoreText,
+};
+use crate::config::{
+    COL_GOLD, COL_MAGNET, COL_PANEL_SOFT, COL_SHIELD, COL_SLOW, COL_TEXT, COMBO_FADE_SECS,
+    COMBO_MIN_ALPHA, SCORE_POP_SCALE, SCORE_POP_SPEED,
+};
+use crate::data::{Balance, Strings};
+use crate::loader::GameAssets;
+use crate::resources::{Game, PowerUps};
+use crate::state::AppState;
+use crate::ui::{button_node, button_with, chip, shadow, text};
+
+type ScoreQuery<'w, 's> = Query<
+    'w,
+    's,
+    (
+        &'static mut Text,
+        &'static mut UiTransform,
+        &'static mut ScorePop,
+    ),
+    (With<ScoreText>, Without<BestText>),
+>;
+
+pub(crate) fn spawn_hud(
+    mut commands: Commands,
+    assets: Res<GameAssets>,
+    strings: Res<Strings>,
+    game: Res<Game>,
+) {
+    spawn_score_row(&mut commands, &assets, &strings, &game);
+    spawn_pause_button(&mut commands, &assets);
+    spawn_combo_text(&mut commands, &assets);
+    spawn_effect_icons(&mut commands, &assets);
+}
+
+fn spawn_score_row(commands: &mut Commands, assets: &GameAssets, strings: &Strings, game: &Game) {
+    commands
+        .spawn((
+            Node {
+                position_type: PositionType::Absolute,
+                width: Val::Percent(100.0),
+                top: Val::Percent(7.0),
+                padding: UiRect::horizontal(Val::Percent(5.0)),
+                justify_content: JustifyContent::SpaceBetween,
+                ..default()
+            },
+            DespawnOnExit(AppState::Playing),
+        ))
+        .with_children(|row| {
+            row.spawn(chip()).with_child((
+                text(&assets.font, "0", 7.0, COL_TEXT),
+                shadow(),
+                ScoreText,
+                ScorePop::default(),
+                UiTransform::IDENTITY,
+            ));
+            row.spawn(chip()).with_child((
+                text(
+                    &assets.font,
+                    format!("{}{}", strings.hud_best, game.best),
+                    3.8,
+                    COL_GOLD,
+                ),
+                BestText,
+            ));
+        });
+}
+
+fn spawn_pause_button(commands: &mut Commands, assets: &GameAssets) {
+    let node = Node {
+        position_type: PositionType::Absolute,
+        left: Val::Percent(50.0),
+        top: Val::Percent(7.0),
+        margin: UiRect::left(Val::Vw(-6.0)),
+        ..button_node(12.0, 12.0)
+    };
+    commands
+        .spawn((
+            button_with(node, COL_PANEL_SOFT),
+            PauseButton,
+            DespawnOnExit(AppState::Playing),
+        ))
+        .with_child(text(&assets.font, "II", 4.5, COL_TEXT));
+}
+
+fn spawn_combo_text(commands: &mut Commands, assets: &GameAssets) {
+    commands.spawn((
+        Node {
+            position_type: PositionType::Absolute,
+            top: Val::Percent(15.0),
+            right: Val::Percent(5.0),
+            ..default()
+        },
+        Text::new(""),
+        TextFont {
+            font: assets.font.clone().into(),
+            font_size: FontSize::Vw(6.0),
+            ..default()
+        },
+        TextColor(COL_GOLD),
+        ComboText,
+        DespawnOnExit(AppState::Playing),
+    ));
+}
+
+fn spawn_effect_icons(commands: &mut Commands, assets: &GameAssets) {
+    let effects = [
+        (PickupKind::Shield, COL_SHIELD),
+        (PickupKind::Slow, COL_SLOW),
+        (PickupKind::Magnet, COL_MAGNET),
+    ];
+    commands
+        .spawn((
+            Node {
+                position_type: PositionType::Absolute,
+                top: Val::Percent(15.0),
+                left: Val::Percent(5.0),
+                flex_direction: FlexDirection::Row,
+                column_gap: Val::Vw(2.0),
+                ..default()
+            },
+            DespawnOnExit(AppState::Playing),
+        ))
+        .with_children(|row| {
+            for (kind, color) in effects {
+                row.spawn((
+                    Node {
+                        display: Display::None,
+                        flex_direction: FlexDirection::Column,
+                        width: Val::Vw(9.0),
+                        row_gap: Val::Px(3.0),
+                        ..default()
+                    },
+                    EffectIcon(kind),
+                ))
+                .with_children(|icon| {
+                    icon.spawn((
+                        Node {
+                            width: Val::Percent(100.0),
+                            height: Val::Vw(9.0),
+                            ..default()
+                        },
+                        ImageNode::new(assets.pickup_image(kind).clone()),
+                    ));
+                    icon.spawn((
+                        Node {
+                            width: Val::Percent(100.0),
+                            height: Val::Px(4.0),
+                            ..default()
+                        },
+                        BackgroundColor(Color::srgba(1.0, 1.0, 1.0, 0.15)),
+                    ))
+                    .with_child((
+                        Node {
+                            width: Val::Percent(100.0),
+                            height: Val::Percent(100.0),
+                            ..default()
+                        },
+                        BackgroundColor(color),
+                        EffectBar(kind),
+                    ));
+                });
+            }
+        });
+}
+
+pub(crate) fn update_hud(
+    time: Res<Time>,
+    strings: Res<Strings>,
+    game: Res<Game>,
+    mut score: ScoreQuery,
+    mut best: Query<&mut Text, (With<BestText>, Without<ScoreText>)>,
+) {
+    if let Ok((mut text, mut transform, mut pop)) = score.single_mut() {
+        if game.score != pop.last || text.0.is_empty() {
+            text.0 = game.score.to_string();
+            pop.last = game.score;
+            pop.t = 1.0;
+        }
+        if pop.t > 0.0 {
+            pop.t = (pop.t - time.delta_secs() * SCORE_POP_SPEED).max(0.0);
+            transform.scale = Vec2::splat(1.0 + SCORE_POP_SCALE * pop.t * pop.t);
+        }
+    }
+    if let Ok(mut text) = best.single_mut() {
+        text.set_if_neq(Text::new(format!("{}{}", strings.hud_best, game.best)));
+    }
+}
+
+pub(crate) fn update_effects(
+    power: Res<PowerUps>,
+    balance: Res<Balance>,
+    mut icons: Query<(&EffectIcon, &mut Node), Without<EffectBar>>,
+    mut bars: Query<(&EffectBar, &mut Node), Without<EffectIcon>>,
+    mut combo: Query<(&mut Text, &mut TextColor), With<ComboText>>,
+) {
+    let remaining = |kind: PickupKind| match kind {
+        PickupKind::Shield => power.shield as i32 as f32,
+        PickupKind::Slow => power.slow / balance.pickups.slow_secs.max(0.01),
+        PickupKind::Magnet => power.magnet / balance.pickups.magnet_secs.max(0.01),
+        PickupKind::Star => 0.0,
+    };
+    for (icon, node) in &mut icons {
+        let display = if remaining(icon.0) > 0.0 {
+            Display::Flex
+        } else {
+            Display::None
+        };
+        node.map_unchanged(|node| &mut node.display)
+            .set_if_neq(display);
+    }
+    for (bar, node) in &mut bars {
+        let width = Val::Percent(remaining(bar.0).clamp(0.0, 1.0) * 100.0);
+        node.map_unchanged(|node| &mut node.width).set_if_neq(width);
+    }
+    if let Ok((mut text, mut color)) = combo.single_mut() {
+        let multiplier = power.multiplier(balance.combo.max_multiplier);
+        let label = if multiplier > 1 {
+            format!("x{multiplier}")
+        } else {
+            String::new()
+        };
+        text.set_if_neq(Text::new(label));
+        let fade = (power.combo_timer / COMBO_FADE_SECS).clamp(COMBO_MIN_ALPHA, 1.0);
+        color.set_if_neq(TextColor(COL_GOLD.with_alpha(fade)));
+    }
+}

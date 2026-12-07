@@ -1,0 +1,17 @@
+(
+    title: "ASTEROID\nRUSH",
+    play: "PLAY",
+    best: "BEST: ",
+    hud_best: "BEST ",
+    score: "SCORE: ",
+    game_over: "GAME OVER",
+    new_best: "NEW BEST!",
+    play_again: "PLAY\nAGAIN",
+    paused: "PAUSED",
+    resume: "RESUME",
+    sound: "SOUND",
+    music: "MUSIC",
+    vibration: "VIBRATE",
+    on: "ON",
+    off: "OFF",
+)

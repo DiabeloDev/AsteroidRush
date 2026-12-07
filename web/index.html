@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Asteroid Rush</title>
+<style>
+html, body {
+  margin: 0;
+  height: 100%;
+  background: #0a0d1c;
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+body {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+#frame {
+  position: relative;
+  height: 100vh;
+  height: 100dvh;
+  width: min(100vw, calc(100vh * 480 / 900));
+  width: min(100vw, calc(100dvh * 480 / 900));
+}
+#game {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  outline: none;
+}
+#loading {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  color: #ebf2ff;
+  font-family: monospace;
+  font-size: 18px;
+  letter-spacing: 2px;
+}
+</style>
+</head>
+<body>
+<div id="frame">
+  <canvas id="game"></canvas>
+  <div id="loading">LOADING...</div>
+</div>
+<script>
+(function () {
+  const Native = window.AudioContext || window.webkitAudioContext;
+  if (!Native) return;
+  const contexts = [];
+  function Tracked(...args) {
+    const context = new Native(...args);
+    contexts.push(context);
+    return context;
+  }
+  Tracked.prototype = Native.prototype;
+  window.AudioContext = Tracked;
+  const resume = () => contexts.forEach((c) => c.state !== "running" && c.resume());
+  ["pointerdown", "touchend", "keydown"].forEach((name) =>
+    window.addEventListener(name, resume, { capture: true })
+  );
+})();
+</script>
+<script type="module">
+import init from "./asteroid_rush.js";
+const loading = document.getElementById("loading");
+init()
+  .catch((error) => {
+    if (!String(error).includes("Using exceptions for control flow")) {
+      loading.textContent = "FAILED TO LOAD";
+      console.error(error);
+    }
+  });
+new MutationObserver((_, observer) => {
+  if (document.querySelector("#game").width > 0) {
+    loading.remove();
+    observer.disconnect();
+  }
+}).observe(document.getElementById("game"), { attributes: true });
+</script>
+</body>
+</html>

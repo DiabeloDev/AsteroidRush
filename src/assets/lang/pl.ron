@@ -1,0 +1,17 @@
+(
+    title: "ASTEROID\nRUSH",
+    play: "GRAJ",
+    best: "REKORD: ",
+    hud_best: "REK ",
+    score: "WYNIK: ",
+    game_over: "KONIEC GRY",
+    new_best: "NOWY REKORD!",
+    play_again: "ZAGRAJ\nPONOWNIE",
+    paused: "PAUZA",
+    resume: "WZNOW",
+    sound: "DZWIEK",
+    music: "MUZYKA",
+    vibration: "WIBRACJE",
+    on: "WL",
+    off: "WYL",
+)

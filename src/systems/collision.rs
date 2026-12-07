@@ -1,0 +1,76 @@
+use bevy::prelude::*;
+
+use crate::audio::Sound;
+use crate::clock::Clock;
+use crate::components::{Hit, Player, Rock};
+use crate::config::{BURST_SHIELD_BREAK, COL_NEAR, POPUP_NEAR_LIFT, SHIELD_BREAK_SHAKE};
+use crate::data::Balance;
+use crate::resources::{Game, PowerUps};
+use crate::storage::save_best;
+use crate::systems::feedback::Feedback;
+
+pub(crate) fn check_collision(
+    mut feedback: Feedback,
+    mut clock: Clock,
+    balance: Res<Balance>,
+    mut power: ResMut<PowerUps>,
+    mut game: ResMut<Game>,
+    player: Single<&Transform, With<Player>>,
+    mut rocks: Query<(Entity, &Transform, &mut Rock)>,
+) {
+    if clock.is_frozen() {
+        return;
+    }
+    let ship = player.translation.truncate();
+    for (entity, transform, mut rock) in &mut rocks {
+        let pos = transform.translation.truncate();
+        let dist = pos.distance(ship);
+        let reach = rock.radius + balance.player.radius;
+        if dist < reach {
+            if power.invuln > 0.0 {
+                continue;
+            }
+            if power.shield {
+                power.shield = false;
+                power.invuln = balance.pickups.shield_invuln_secs;
+                feedback.commands.entity(entity).despawn();
+                feedback.shake(SHIELD_BREAK_SHAKE);
+                feedback.play(Sound::ShieldBreak);
+                feedback.vibrate(balance.effects.vibrate_near_ms * 2);
+                feedback.burst(pos, COL_NEAR, BURST_SHIELD_BREAK);
+                continue;
+            }
+            if game.score > game.best {
+                game.best = game.score;
+                game.new_record = true;
+                save_best(game.best);
+            }
+            game.ship_pos = ship;
+            feedback.vibrate(balance.effects.vibrate_hit_ms);
+            feedback.commands.entity(entity).insert(Hit);
+            clock.freeze(&balance);
+            return;
+        }
+        rock.min_dist = rock.min_dist.min(dist);
+        if rock.passed || pos.y >= ship.y {
+            continue;
+        }
+        rock.passed = true;
+        if rock.min_dist >= reach + balance.effects.near_miss_margin {
+            continue;
+        }
+        let combo = &balance.combo;
+        power.combo = (power.combo + 1).min(combo.max_multiplier);
+        power.combo_timer = combo.window_secs;
+        let points = combo.near_miss_points * power.multiplier(combo.max_multiplier);
+        game.score += points;
+        feedback.play(Sound::Near);
+        feedback.vibrate(balance.effects.vibrate_near_ms);
+        feedback.popup(
+            format!("+{points}"),
+            ship + Vec2::new(0.0, POPUP_NEAR_LIFT),
+            COL_NEAR,
+        );
+        feedback.spark_ring(ship, balance.effects.near_miss_sparks);
+    }
+}

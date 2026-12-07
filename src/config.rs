@@ -1,0 +1,51 @@
+use bevy::prelude::*;
+
+pub(crate) const WORLD_W: f32 = 480.0;
+
+pub(crate) const COL_BG: Color = Color::srgb(0.04, 0.05, 0.11);
+pub(crate) const COL_TEXT: Color = Color::srgb(0.92, 0.95, 1.0);
+pub(crate) const COL_GOLD: Color = Color::srgb(1.0, 0.82, 0.25);
+pub(crate) const COL_RED: Color = Color::srgb(1.0, 0.35, 0.35);
+pub(crate) const COL_GREEN: Color = Color::srgb(0.27, 0.86, 0.5);
+
+pub(crate) const COL_NEAR: Color = Color::srgb(0.5, 0.9, 1.0);
+pub(crate) const COL_SHIELD: Color = Color::srgb(0.4, 0.8, 1.0);
+pub(crate) const COL_SLOW: Color = Color::srgb(0.75, 0.5, 1.0);
+pub(crate) const COL_MAGNET: Color = Color::srgb(1.0, 0.4, 0.4);
+pub(crate) const COL_SLOW_TINT: Color = Color::srgb(0.16, 0.06, 0.26);
+pub(crate) const COL_PANEL_SOFT: Color = Color::srgba(0.03, 0.05, 0.12, 0.6);
+pub(crate) const COL_FLAME_A: Color = Color::srgb(1.0, 0.6, 0.15);
+pub(crate) const COL_FLAME_B: Color = Color::srgb(1.0, 0.9, 0.4);
+
+pub(crate) const PLAYER_SIZE: f32 = 64.0;
+pub(crate) const PLAYER_ROW: f32 = 0.15;
+pub(crate) const PLAYER_ENTRY_OFFSET: f32 = 60.0;
+pub(crate) const PLAYER_MAX_TILT: f32 = 0.4;
+pub(crate) const ENGINE_OFFSET: f32 = 32.0;
+pub(crate) const ENGINE_JITTER: f32 = 8.0;
+pub(crate) const SHIELD_RING_SIZE: f32 = 92.0;
+pub(crate) const SHIELD_RING_PULSE: f32 = 0.06;
+pub(crate) const INVULN_BLINK_HZ: f32 = 24.0;
+pub(crate) const INVULN_BLINK_ALPHA: f32 = 0.35;
+pub(crate) const SHIELD_BREAK_SHAKE: f32 = 0.45;
+
+pub(crate) const PICKUP_MARGIN: f32 = 40.0;
+pub(crate) const PICKUP_SPIN: f32 = 1.5;
+pub(crate) const BURST_STAR: u32 = 12;
+pub(crate) const BURST_POWER_UP: u32 = 16;
+pub(crate) const BURST_SHIELD_BREAK: u32 = 22;
+
+pub(crate) const POPUP_SIZE: f32 = 24.0;
+pub(crate) const POPUP_LIFE: f32 = 0.8;
+pub(crate) const POPUP_RISE: f32 = 60.0;
+pub(crate) const POPUP_STAR_LIFT: f32 = 30.0;
+pub(crate) const POPUP_NEAR_LIFT: f32 = 46.0;
+
+pub(crate) const SLOW_TINT_FADE_SECS: f32 = 0.4;
+pub(crate) const COMBO_FADE_SECS: f32 = 0.8;
+pub(crate) const COMBO_MIN_ALPHA: f32 = 0.3;
+pub(crate) const SCORE_POP_SPEED: f32 = 4.0;
+pub(crate) const SCORE_POP_SCALE: f32 = 0.6;
+
+pub(crate) const PAUSE_ZONE_HALF_WIDTH: f32 = 0.09;
+pub(crate) const PAUSE_ZONE_HEIGHT: f32 = 0.15;
