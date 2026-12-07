@@ -19,13 +19,13 @@ pub(crate) fn check_collision(
     mut power: ResMut<PowerUps>,
     mut game: ResMut<Game>,
     player: Single<&Transform, With<Player>>,
-    mut rocks: Query<(Entity, &Transform, &mut Rock)>,
+    mut rocks: Query<(Entity, &Transform, &Sprite, &mut Rock)>,
 ) {
     if clock.is_frozen() {
         return;
     }
     let ship = player.translation.truncate();
-    for (entity, transform, mut rock) in &mut rocks {
+    for (entity, transform, sprite, mut rock) in &mut rocks {
         let pos = transform.translation.truncate();
         let dist = pos.distance(ship);
         let reach = rock.radius + balance.player.radius;
@@ -35,6 +35,13 @@ pub(crate) fn check_collision(
                     balance.pickups.smash_points * power.multiplier(balance.combo.max_multiplier);
                 game.score += points;
                 feedback.commands.entity(entity).despawn();
+                feedback.shatter(
+                    pos,
+                    transform.rotation,
+                    sprite.image.clone(),
+                    sprite.custom_size.map(|v| v.x).unwrap_or(60.0),
+                    Vec2::new(0.0, -rock.speed * 0.4),
+                );
                 feedback.shake(SMASH_SHAKE);
                 feedback.play(Sound::ShieldBreak);
                 feedback.vibrate(balance.effects.vibrate_near_ms);
@@ -49,6 +56,13 @@ pub(crate) fn check_collision(
                 power.shield = false;
                 power.invuln = balance.pickups.shield_invuln_secs;
                 feedback.commands.entity(entity).despawn();
+                feedback.shatter(
+                    pos,
+                    transform.rotation,
+                    sprite.image.clone(),
+                    sprite.custom_size.map(|v| v.x).unwrap_or(60.0),
+                    Vec2::new(0.0, -rock.speed * 0.4),
+                );
                 feedback.shake(SHIELD_BREAK_SHAKE);
                 feedback.play(Sound::ShieldBreak);
                 feedback.vibrate(balance.effects.vibrate_near_ms * 2);

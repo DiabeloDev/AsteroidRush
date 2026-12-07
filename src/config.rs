@@ -73,3 +73,22 @@ pub(crate) const SCORE_POP_SCALE: f32 = 0.6;
 
 pub(crate) const PAUSE_ZONE_HALF_WIDTH: f32 = 0.09;
 pub(crate) const PAUSE_ZONE_HEIGHT: f32 = 0.15;
+
+pub(crate) const ROCK_PIECES: [(f32, f32, f32, f32); 10] = [
+    (0.0, 0.0, 8.0, 8.0),
+    (8.0, 0.0, 16.0, 8.0),
+    (0.0, 8.0, 8.0, 16.0),
+    (8.0, 8.0, 16.0, 16.0),
+    (4.0, 0.0, 12.0, 8.0),
+    (4.0, 8.0, 12.0, 16.0),
+    (2.0, 2.0, 6.0, 6.0),
+    (10.0, 2.0, 14.0, 6.0),
+    (2.0, 10.0, 6.0, 14.0),
+    (10.0, 10.0, 14.0, 14.0),
+];
+pub(crate) const ROCK_DUST: u32 = 10;
+pub(crate) const ROCK_DUST_COLORS: [Color; 3] = [
+    Color::srgb(0.62, 0.52, 0.42),
+    Color::srgb(0.78, 0.7, 0.6),
+    Color::srgb(0.45, 0.38, 0.32),
+];

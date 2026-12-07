@@ -28,15 +28,6 @@ impl Plugin for GameOverPlugin {
     }
 }
 
-const ROCK_PIECES: [(f32, f32, f32, f32); 6] = [
-    (0.0, 0.0, 8.0, 8.0),
-    (8.0, 0.0, 16.0, 8.0),
-    (0.0, 8.0, 8.0, 16.0),
-    (8.0, 8.0, 16.0, 16.0),
-    (4.0, 0.0, 12.0, 8.0),
-    (4.0, 8.0, 12.0, 16.0),
-];
-
 fn game_over(
     mut feedback: Feedback,
     assets: Res<GameAssets>,
@@ -75,39 +66,18 @@ fn game_over(
 
     for (entity, transform, sprite) in &hit_rocks {
         let diameter = sprite.custom_size.map(|v| v.x).unwrap_or(60.0);
-        for (x0, y0, x1, y1) in ROCK_PIECES {
-            let local =
-                Vec2::new((x0 + x1) / 2.0 - 8.0, -((y0 + y1) / 2.0 - 8.0)) / 16.0 * diameter;
-            let offset = (transform.rotation * local.extend(0.0)).truncate();
-            let jitter = Vec2::new(rng.rand() - 0.5, rng.rand() - 0.5) * diameter * 0.3;
-            let dir = (offset + jitter).normalize_or_zero();
-            let life = 0.8 + rng.rand() * 0.5;
-            commands.spawn((
-                Sprite {
-                    image: sprite.image.clone(),
-                    custom_size: Some(Vec2::new(
-                        (x1 - x0) / 16.0 * diameter,
-                        (y1 - y0) / 16.0 * diameter,
-                    )),
-                    rect: Some(Rect::new(x0, y0, x1, y1)),
-                    ..default()
-                },
-                Transform::from_translation(
-                    (transform.translation.truncate() + offset).extend(1.2),
-                )
-                .with_rotation(transform.rotation),
-                Fragment {
-                    vel: dir * (120.0 + rng.rand() * 220.0),
-                    spin: (rng.rand() - 0.5) * 8.0,
-                    life,
-                    max: life,
-                },
-            ));
-        }
-        commands.entity(entity).despawn();
+        feedback.shatter(
+            transform.translation.truncate(),
+            transform.rotation,
+            sprite.image.clone(),
+            diameter,
+            Vec2::ZERO,
+        );
+        feedback.commands.entity(entity).despawn();
     }
 
-    commands
+    feedback
+        .commands
         .spawn((fullscreen_column(), DespawnOnExit(AppState::GameOver)))
         .with_children(|p| {
             p.spawn((

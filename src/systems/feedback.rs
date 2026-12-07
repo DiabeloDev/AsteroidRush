@@ -4,9 +4,10 @@ use bevy::prelude::*;
 use bevy::text::FontSize;
 
 use crate::audio::Sound;
-use crate::components::{Particle, Popup, Wave};
+use crate::components::{Fragment, Particle, Popup, Wave};
 use crate::config::{
-    COL_NEAR, POPUP_LIFE, POPUP_RISE, POPUP_SIZE, WAVE_BASE_SIZE, WAVE_START_SCALE,
+    COL_NEAR, POPUP_LIFE, POPUP_RISE, POPUP_SIZE, ROCK_DUST, ROCK_DUST_COLORS, ROCK_PIECES,
+    WAVE_BASE_SIZE, WAVE_START_SCALE,
 };
 use crate::haptics;
 use crate::loader::GameAssets;
@@ -96,6 +97,57 @@ impl Feedback<'_, '_> {
             },
             DespawnOnExit(AppState::Playing),
         ));
+    }
+
+    pub(crate) fn shatter(
+        &mut self,
+        pos: Vec2,
+        rotation: Quat,
+        image: Handle<Image>,
+        diameter: f32,
+        drift: Vec2,
+    ) {
+        for (x0, y0, x1, y1) in ROCK_PIECES {
+            let local =
+                Vec2::new((x0 + x1) / 2.0 - 8.0, -((y0 + y1) / 2.0 - 8.0)) / 16.0 * diameter;
+            let offset = (rotation * local.extend(0.0)).truncate();
+            let jitter = Vec2::new(self.rng.rand() - 0.5, self.rng.rand() - 0.5) * diameter * 0.3;
+            let dir = (offset + jitter).normalize_or_zero();
+            let life = 0.8 + self.rng.rand() * 0.5;
+            let vel = dir * (120.0 + self.rng.rand() * 220.0) + drift;
+            let spin = (self.rng.rand() - 0.5) * 10.0;
+            self.commands.spawn((
+                Sprite {
+                    image: image.clone(),
+                    custom_size: Some(Vec2::new(
+                        (x1 - x0) / 16.0 * diameter,
+                        (y1 - y0) / 16.0 * diameter,
+                    )),
+                    rect: Some(Rect::new(x0, y0, x1, y1)),
+                    ..default()
+                },
+                Transform::from_translation((pos + offset).extend(1.2)).with_rotation(rotation),
+                Fragment {
+                    vel,
+                    spin,
+                    life,
+                    max: life,
+                },
+                DespawnOnExit(AppState::Playing),
+            ));
+        }
+        for k in 0..ROCK_DUST {
+            let angle = k as f32 / ROCK_DUST as f32 * std::f32::consts::TAU + self.rng.rand();
+            let speed = self.rng.range(40.0, 140.0);
+            let life = self.rng.range(0.4, 0.8);
+            let color = ROCK_DUST_COLORS[k as usize % ROCK_DUST_COLORS.len()];
+            self.spark(
+                pos,
+                color,
+                Vec2::from_angle(angle) * speed + drift * 0.5,
+                life,
+            );
+        }
     }
 
     fn spark(&mut self, pos: Vec2, color: Color, vel: Vec2, life: f32) {
