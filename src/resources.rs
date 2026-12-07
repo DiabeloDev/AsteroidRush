@@ -61,6 +61,9 @@ impl PowerUps {
 #[derive(Resource, Default)]
 pub(crate) struct Paused(pub(crate) bool);
 
+#[derive(Resource, Default)]
+pub(crate) struct ReopenSettings(pub(crate) bool);
+
 #[derive(Resource)]
 pub(crate) struct Rng(u32);
 

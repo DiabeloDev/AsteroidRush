@@ -95,6 +95,18 @@ pub(crate) struct Pulse {
 }
 
 #[derive(Component)]
+pub(crate) struct SettingsButton;
+
+#[derive(Component)]
+pub(crate) struct SettingsClose;
+
+#[derive(Component)]
+pub(crate) struct SettingsOverlay;
+
+#[derive(Component)]
+pub(crate) struct LanguageButton;
+
+#[derive(Component)]
 pub(crate) struct GuideButton;
 
 #[derive(Component)]

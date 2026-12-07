@@ -3,18 +3,19 @@ use bevy::prelude::*;
 
 use crate::audio::Sound;
 use crate::components::{
-    Blink, GuideButton, GuideClose, GuideOverlay, MenuDrift, MenuShip, Particle, PickupKind,
-    PlayButton, Pulse,
+    Blink, GuideButton, GuideClose, GuideOverlay, LanguageButton, MenuDrift, MenuShip, Particle,
+    PickupKind, PlayButton, Pulse, SettingsButton, SettingsClose, SettingsOverlay,
 };
 use crate::config::{
     COL_BG, COL_FLAME_A, COL_FLAME_B, COL_GOLD, COL_GREEN, COL_PANEL_SOFT, COL_TEXT, WORLD_W,
 };
-use crate::data::Strings;
+use crate::data::{Strings, load_strings};
 use crate::input::{Pointer, tap_outside_ui};
 use crate::loader::GameAssets;
-use crate::resources::{Arena, Game, Rng};
-use crate::settings::Settings;
+use crate::resources::{Arena, Game, ReopenSettings, Rng};
+use crate::settings::{Language, Settings};
 use crate::state::AppState;
+use crate::storage::save_settings;
 use crate::systems::feedback::Feedback;
 use crate::systems::toggles::spawn_toggles;
 use crate::ui::{button, card, chip, fullscreen_column, shadow, text};
@@ -41,6 +42,8 @@ impl Plugin for MenuPlugin {
                 (
                     menu_input,
                     guide_input,
+                    settings_input,
+                    language_input,
                     bob_menu_ship,
                     menu_flame,
                     drift_rocks,
@@ -58,8 +61,13 @@ fn spawn_menu(
     arena: Res<Arena>,
     strings: Res<Strings>,
     settings: Res<Settings>,
+    mut reopen: ResMut<ReopenSettings>,
     mut rng: ResMut<Rng>,
 ) {
+    if reopen.0 {
+        reopen.0 = false;
+        spawn_settings(&mut commands, &assets, &strings, &settings);
+    }
     commands.spawn((
         Sprite {
             image: assets.player.clone(),
@@ -150,11 +158,108 @@ fn spawn_menu(
                 height: Val::Percent(2.0),
                 ..default()
             });
-            spawn_toggles(column, &assets, &strings, &settings);
             column
-                .spawn((button(58.0, 11.0, COL_PANEL_SOFT), GuideButton))
-                .with_child(text(&assets.font, strings.guide.clone(), 3.6, COL_TEXT));
+                .spawn(Node {
+                    flex_direction: FlexDirection::Row,
+                    column_gap: Val::Vw(2.5),
+                    ..default()
+                })
+                .with_children(|row| {
+                    row.spawn((button(29.0, 14.0, COL_PANEL_SOFT), SettingsButton))
+                        .with_child(text(&assets.font, strings.settings.clone(), 2.6, COL_TEXT));
+                    row.spawn((button(29.0, 14.0, COL_PANEL_SOFT), GuideButton))
+                        .with_child(text(&assets.font, strings.guide.clone(), 2.8, COL_TEXT));
+                });
         });
+}
+
+fn language_name(strings: &Strings, language: Language) -> &str {
+    match language {
+        Language::Auto => &strings.lang_auto,
+        Language::English => &strings.lang_en,
+        Language::Polish => &strings.lang_pl,
+    }
+}
+
+fn spawn_settings(
+    commands: &mut Commands,
+    assets: &GameAssets,
+    strings: &Strings,
+    settings: &Settings,
+) {
+    commands
+        .spawn((
+            Node {
+                position_type: PositionType::Absolute,
+                ..fullscreen_column()
+            },
+            BackgroundColor(Color::srgba(0.0, 0.0, 0.05, 0.7)),
+            GlobalZIndex(10),
+            SettingsOverlay,
+            DespawnOnExit(AppState::Menu),
+        ))
+        .with_children(|root| {
+            root.spawn(card()).with_children(|panel| {
+                panel.spawn((
+                    text(&assets.font, strings.settings_title.clone(), 6.5, COL_TEXT),
+                    shadow(),
+                ));
+                spawn_toggles(panel, assets, strings, settings);
+                panel
+                    .spawn((button(58.0, 14.0, COL_PANEL_SOFT), LanguageButton))
+                    .with_child(text(
+                        &assets.font,
+                        format!(
+                            "{}\n{}",
+                            strings.language,
+                            language_name(strings, settings.language)
+                        ),
+                        3.0,
+                        COL_GREEN,
+                    ));
+                panel
+                    .spawn((button(58.0, 12.0, COL_GREEN), SettingsClose))
+                    .with_child(text(&assets.font, strings.guide_close.clone(), 4.5, COL_BG));
+            });
+        });
+}
+
+fn settings_input(
+    mut commands: Commands,
+    assets: Res<GameAssets>,
+    strings: Res<Strings>,
+    settings: Res<Settings>,
+    pointer: Pointer,
+    open: Query<&Interaction, (With<SettingsButton>, Changed<Interaction>)>,
+    close: Query<&Interaction, (With<SettingsClose>, Changed<Interaction>)>,
+    overlay: Query<Entity, With<SettingsOverlay>>,
+) {
+    if let Ok(entity) = overlay.single() {
+        let closing = close.iter().any(|i| *i == Interaction::Pressed)
+            || pointer.key_just_pressed(KeyCode::Escape);
+        if closing {
+            commands.entity(entity).despawn();
+        }
+    } else if open.iter().any(|i| *i == Interaction::Pressed) {
+        spawn_settings(&mut commands, &assets, &strings, &settings);
+    }
+}
+
+fn language_input(
+    mut settings: ResMut<Settings>,
+    mut strings: ResMut<Strings>,
+    mut reopen: ResMut<ReopenSettings>,
+    mut next: ResMut<NextState<AppState>>,
+    button: Query<&Interaction, (With<LanguageButton>, Changed<Interaction>)>,
+) {
+    if !button.iter().any(|i| *i == Interaction::Pressed) {
+        return;
+    }
+    settings.language = settings.language.next();
+    save_settings(&settings);
+    *strings = load_strings(settings.language);
+    reopen.0 = true;
+    next.set(AppState::Menu);
 }
 
 fn spawn_guide(commands: &mut Commands, assets: &GameAssets, strings: &Strings) {
@@ -311,7 +416,7 @@ fn menu_input(
     pointer: Pointer,
     buttons: Query<&Interaction, With<Button>>,
     play_button: Query<&Interaction, (With<PlayButton>, Changed<Interaction>)>,
-    overlay: Query<(), With<GuideOverlay>>,
+    overlay: Query<(), Or<(With<GuideOverlay>, With<SettingsOverlay>)>>,
     mut pending: Local<bool>,
     mut next: ResMut<NextState<AppState>>,
 ) {

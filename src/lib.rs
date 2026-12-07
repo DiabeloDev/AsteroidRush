@@ -17,7 +17,7 @@ use bevy::prelude::*;
 use bevy::window::WindowResolution;
 
 use config::COL_BG;
-use resources::{Arena, Game, HitStop, Paused, PowerUps, ReplayDelay, Rng, Shake};
+use resources::{Arena, Game, HitStop, Paused, PowerUps, ReopenSettings, ReplayDelay, Rng, Shake};
 use state::AppState;
 use systems::{
     common::CommonPlugin, game_over::GameOverPlugin, gameplay::GameplayPlugin, menu::MenuPlugin,
@@ -59,21 +59,23 @@ pub fn main() {
     loader::embed_assets(&mut app);
     let assets = loader::load_assets(&mut app);
 
+    let settings = storage::load_settings();
     let balance = data::load_balance();
     let replay_delay = balance.effects.replay_delay;
 
     app.insert_resource(assets)
         .insert_resource(balance)
-        .insert_resource(data::load_strings())
+        .insert_resource(data::load_strings(settings.language))
         .insert_resource(ClearColor(COL_BG))
         .insert_resource(Game::new(storage::load_best()))
         .insert_resource(Arena { half_h: 400.0 })
         .insert_resource(Shake(0.0))
-        .insert_resource(storage::load_settings())
+        .insert_resource(settings)
         .insert_resource(Rng::new())
         .init_resource::<HitStop>()
         .init_resource::<PowerUps>()
         .init_resource::<Paused>()
+        .init_resource::<ReopenSettings>()
         .insert_resource(ReplayDelay(Timer::from_seconds(
             replay_delay,
             TimerMode::Once,

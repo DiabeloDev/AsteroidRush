@@ -1,6 +1,6 @@
 use bevy::prelude::*;
 
-use crate::settings::Settings;
+use crate::settings::{Language, Settings};
 
 const BEST_KEY: &str = "asteroid_rush_best.txt";
 const SETTINGS_KEY: &str = "asteroid_rush_settings.txt";
@@ -73,6 +73,7 @@ pub(crate) fn load_settings() -> Settings {
             "sfx" => settings.sfx = on,
             "music" => settings.music = on,
             "vibration" => settings.vibration = on,
+            "language" => settings.language = Language::from_code(value),
             _ => {}
         }
     }
@@ -81,8 +82,11 @@ pub(crate) fn load_settings() -> Settings {
 
 pub(crate) fn save_settings(settings: &Settings) {
     let text = format!(
-        "sfx={}\nmusic={}\nvibration={}\n",
-        settings.sfx as u8, settings.music as u8, settings.vibration as u8
+        "sfx={}\nmusic={}\nvibration={}\nlanguage={}\n",
+        settings.sfx as u8,
+        settings.music as u8,
+        settings.vibration as u8,
+        settings.language.code()
     );
     if let Err(error) = write(SETTINGS_KEY, &text) {
         warn!("Failed to save settings: {error}");

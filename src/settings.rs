@@ -2,11 +2,46 @@ use bevy::prelude::*;
 
 use crate::components::Toggle;
 
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub(crate) enum Language {
+    #[default]
+    Auto,
+    English,
+    Polish,
+}
+
+impl Language {
+    pub(crate) fn next(self) -> Self {
+        match self {
+            Language::Auto => Language::English,
+            Language::English => Language::Polish,
+            Language::Polish => Language::Auto,
+        }
+    }
+
+    pub(crate) fn code(self) -> &'static str {
+        match self {
+            Language::Auto => "auto",
+            Language::English => "en",
+            Language::Polish => "pl",
+        }
+    }
+
+    pub(crate) fn from_code(code: &str) -> Self {
+        match code.trim() {
+            "en" => Language::English,
+            "pl" => Language::Polish,
+            _ => Language::Auto,
+        }
+    }
+}
+
 #[derive(Resource, Clone, Copy, Debug)]
 pub(crate) struct Settings {
     pub(crate) sfx: bool,
     pub(crate) music: bool,
     pub(crate) vibration: bool,
+    pub(crate) language: Language,
 }
 
 impl Default for Settings {
@@ -15,6 +50,7 @@ impl Default for Settings {
             sfx: true,
             music: true,
             vibration: true,
+            language: Language::Auto,
         }
     }
 }

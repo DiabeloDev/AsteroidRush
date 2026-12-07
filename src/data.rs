@@ -1,6 +1,8 @@
 use bevy::prelude::*;
 use serde::Deserialize;
 
+use crate::settings::Language;
+
 #[derive(Resource, Deserialize, Clone, Debug)]
 pub(crate) struct Balance {
     pub(crate) player: PlayerBalance,
@@ -100,6 +102,12 @@ pub(crate) struct Strings {
     pub(crate) vibration: String,
     pub(crate) on: String,
     pub(crate) off: String,
+    pub(crate) settings: String,
+    pub(crate) settings_title: String,
+    pub(crate) language: String,
+    pub(crate) lang_auto: String,
+    pub(crate) lang_en: String,
+    pub(crate) lang_pl: String,
     pub(crate) guide: String,
     pub(crate) guide_title: String,
     pub(crate) guide_close: String,
@@ -124,13 +132,20 @@ fn is_polish(locale: &str) -> bool {
     code == "pl" || code.starts_with("pl-") || code.starts_with("pl_")
 }
 
-pub(crate) fn load_strings() -> Strings {
-    let locale = std::env::var("ASTEROID_RUSH_LANG")
-        .ok()
-        .filter(|value| !value.is_empty())
-        .or_else(sys_locale::get_locale)
-        .unwrap_or_default();
-    let src = if is_polish(&locale) { LANG_PL } else { LANG_EN };
+pub(crate) fn load_strings(language: Language) -> Strings {
+    let polish = match language {
+        Language::English => false,
+        Language::Polish => true,
+        Language::Auto => {
+            let locale = std::env::var("ASTEROID_RUSH_LANG")
+                .ok()
+                .filter(|value| !value.is_empty())
+                .or_else(sys_locale::get_locale)
+                .unwrap_or_default();
+            is_polish(&locale)
+        }
+    };
+    let src = if polish { LANG_PL } else { LANG_EN };
     ron::from_str(src).expect("invalid language file")
 }
 
