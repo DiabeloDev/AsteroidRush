@@ -5,6 +5,7 @@ pub(crate) struct Player {
     pub(crate) target_x: f32,
     pub(crate) vx: f32,
     pub(crate) intro: f32,
+    pub(crate) lift: f32,
 }
 
 #[derive(Component)]

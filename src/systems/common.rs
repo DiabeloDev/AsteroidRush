@@ -4,10 +4,10 @@ use bevy::prelude::*;
 use bevy::window::PrimaryWindow;
 
 use crate::components::{Blink, Fragment, Particle, SlideIn, Star};
-use crate::config::WORLD_W;
+use crate::config::{SMASH_STAR_BOOST, SMASH_STAR_STRETCH, WORLD_W};
 use crate::data::Balance;
 use crate::input::play_area;
-use crate::resources::{Arena, Rng, Shake};
+use crate::resources::{Arena, PowerUps, Rng, Shake};
 use crate::state::AppState;
 
 pub(crate) struct CommonPlugin;
@@ -99,16 +99,22 @@ fn fit_viewport(
 fn move_stars(
     time: Res<Time>,
     arena: Res<Arena>,
+    power: Res<PowerUps>,
     state: Res<State<AppState>>,
     mut stars: Query<(&mut Transform, &Star)>,
 ) {
-    let boost = if *state.get() == AppState::Playing {
-        3.0
-    } else {
-        1.0
+    let playing = *state.get() == AppState::Playing;
+    let smashing = playing && power.smash > 0.0;
+    let boost = match (playing, smashing) {
+        (_, true) => SMASH_STAR_BOOST,
+        (true, false) => 3.0,
+        (false, false) => 1.0,
     };
+    let stretch = if smashing { SMASH_STAR_STRETCH } else { 1.0 };
+    let dt = time.delta_secs();
     for (mut transform, star) in &mut stars {
-        transform.translation.y -= star.speed * boost * time.delta_secs();
+        transform.translation.y -= star.speed * boost * dt;
+        transform.scale.y += (stretch - transform.scale.y) * (6.0 * dt).min(1.0);
         if transform.translation.y < -arena.half_h - 10.0 {
             transform.translation.y = arena.half_h + 10.0;
         }

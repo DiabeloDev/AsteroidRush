@@ -5,7 +5,8 @@ use crate::clock::Clock;
 use crate::components::{MusicTrack, Player, Rock};
 use crate::config::{
     COL_FLAME_A, COL_FLAME_B, ENGINE_JITTER, ENGINE_OFFSET, PAUSE_ZONE_HALF_WIDTH,
-    PAUSE_ZONE_HEIGHT, PLAYER_ENTRY_OFFSET, PLAYER_MAX_TILT, PLAYER_ROW, PLAYER_SIZE, WORLD_W,
+    PAUSE_ZONE_HEIGHT, PLAYER_ENTRY_OFFSET, PLAYER_MAX_TILT, PLAYER_ROW, PLAYER_SIZE, SMASH_LIFT,
+    SMASH_LIFT_RATE, SMASH_TRAIL_SPEED, WORLD_W,
 };
 use crate::data::Balance;
 use crate::input::Pointer;
@@ -88,6 +89,7 @@ fn spawn_player(mut commands: Commands, assets: Res<GameAssets>, arena: Res<Aren
             target_x: 0.0,
             vx: 0.0,
             intro: 0.0,
+            lift: 0.0,
         },
         DespawnOnExit(AppState::Playing),
     ));
@@ -123,11 +125,17 @@ fn advance_clock(
             power.combo = 0;
         }
     }
-    power.time_scale = if power.slow > 0.0 {
+    let slow = if power.slow > 0.0 {
         balance.pickups.slow_factor
     } else {
         1.0
     };
+    let smash = if power.smash > 0.0 {
+        balance.pickups.smash_speed
+    } else {
+        1.0
+    };
+    power.time_scale = slow * smash;
 
     let rocks = &balance.rocks;
     let interval = (rocks.spawn_interval_start - game.elapsed * rocks.spawn_interval_decay)
@@ -142,6 +150,7 @@ fn move_player(
     time: Res<Time>,
     balance: Res<Balance>,
     arena: Res<Arena>,
+    power: Res<PowerUps>,
     pointer: Pointer,
     mut player: Single<(&mut Transform, &mut Player)>,
 ) {
@@ -171,7 +180,9 @@ fn move_player(
     let progress = ship.intro / intro_secs;
     let ease = 1.0 - (1.0 - progress).powi(3);
     let start_y = -arena.half_h - PLAYER_ENTRY_OFFSET;
-    transform.translation.y = start_y + (player_y(&arena) - start_y) * ease;
+    let lift_goal = if power.smash > 0.0 { SMASH_LIFT } else { 0.0 };
+    ship.lift += (lift_goal - ship.lift) * (SMASH_LIFT_RATE * dt).min(1.0);
+    transform.translation.y = start_y + (player_y(&arena) - start_y) * ease + ship.lift;
     transform.rotation = Quat::from_rotation_z(
         (-ship.vx * balance.player.tilt).clamp(-PLAYER_MAX_TILT, PLAYER_MAX_TILT),
     );
@@ -245,15 +256,17 @@ fn engine_trail(
     mut commands: Commands,
     time: Res<Time>,
     balance: Res<Balance>,
+    power: Res<PowerUps>,
     mut game: ResMut<Game>,
     mut rng: ResMut<Rng>,
     player: Single<&Transform, With<Player>>,
 ) {
+    let smashing = power.smash > 0.0;
     game.trail -= time.delta_secs();
     if game.trail > 0.0 {
         return;
     }
-    game.trail = balance.effects.trail_interval;
+    game.trail = balance.effects.trail_interval * if smashing { 0.4 } else { 1.0 };
     let jitter = (rng.rand() - 0.5) * ENGINE_JITTER;
     let color = if rng.rand() > 0.5 {
         COL_FLAME_A
@@ -268,7 +281,7 @@ fn engine_trail(
             1.5,
         ),
         crate::components::Particle {
-            vel: Vec2::new(0.0, -140.0),
+            vel: Vec2::new(0.0, if smashing { -SMASH_TRAIL_SPEED } else { -140.0 }),
             life: 0.3,
             max: 0.3,
         },

@@ -66,6 +66,7 @@ pub(crate) struct PickupsBalance {
     pub(crate) smash_weight: u32,
     pub(crate) smash_secs: f32,
     pub(crate) smash_points: u32,
+    pub(crate) smash_speed: f32,
     pub(crate) star_points: u32,
     pub(crate) slow_factor: f32,
     pub(crate) slow_secs: f32,

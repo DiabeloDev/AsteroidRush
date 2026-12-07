@@ -48,6 +48,7 @@
         smash_weight: 1,
         smash_secs: 10.0,
         smash_points: 2,
+        smash_speed: 2.2,
         star_points: 3,
         slow_factor: 0.5,
         slow_secs: 5.0,
