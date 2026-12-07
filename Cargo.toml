@@ -1,6 +1,6 @@
 [package]
 name = "asteroid_rush"
-version = "0.5.0"
+version = "0.5.1"
 edition = "2024"
 authors = ["DiabeloDEV"]
 license = "Apache-2.0"
