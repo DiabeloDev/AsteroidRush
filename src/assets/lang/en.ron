@@ -14,4 +14,13 @@
     vibration: "VIBRATE",
     on: "ON",
     off: "OFF",
+    guide: "HOW TO PLAY",
+    guide_title: "HOW TO PLAY",
+    guide_close: "CLOSE",
+    guide_controls: "DRAG TO STEER\nDODGE THE ROCKS",
+    guide_star: "STAR\nBONUS POINTS",
+    guide_shield: "SHIELD\nSURVIVE ONE HIT",
+    guide_slow: "SLOW\nSLOWS THE ROCKS",
+    guide_magnet: "MAGNET\nPULLS IN STARS",
+    guide_smash: "SMASH\nRUSH AND BREAK ROCKS",
 )

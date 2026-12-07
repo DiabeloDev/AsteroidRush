@@ -1,26 +1,34 @@
+use bevy::color::Alpha;
 use bevy::prelude::*;
 
 use crate::audio::Sound;
-use crate::components::{Blink, MenuShip, PlayButton};
-use crate::config::{COL_BG, COL_GOLD, COL_GREEN, COL_TEXT};
+use crate::components::{
+    Blink, GuideButton, GuideClose, GuideOverlay, MenuDrift, MenuShip, Particle, PickupKind,
+    PlayButton, Pulse,
+};
+use crate::config::{
+    COL_BG, COL_FLAME_A, COL_FLAME_B, COL_GOLD, COL_GREEN, COL_PANEL_SOFT, COL_TEXT, WORLD_W,
+};
 use crate::data::Strings;
 use crate::input::{Pointer, tap_outside_ui};
 use crate::loader::GameAssets;
-use crate::resources::Game;
+use crate::resources::{Arena, Game, Rng};
 use crate::settings::Settings;
 use crate::state::AppState;
 use crate::systems::feedback::Feedback;
 use crate::systems::toggles::spawn_toggles;
-use crate::ui::{button, chip, fullscreen_column, shadow, text};
+use crate::ui::{button, card, chip, fullscreen_column, shadow, text};
 
 const SHIP_BASE_Y: f32 = 250.0;
 const SHIP_SIZE: f32 = 110.0;
-const VERSION_LABEL: &str = concat!(
+const DRIFT_COUNT: usize = 8;
+const FLAME_INTERVAL: f32 = 0.03;
+const FOOTER_LABEL: &str = concat!(
     "v",
     env!("CARGO_PKG_VERSION"),
     " (",
     env!("BUILD_COMMIT"),
-    ")"
+    ")\nDiabeloDEV"
 );
 
 pub(crate) struct MenuPlugin;
@@ -30,8 +38,16 @@ impl Plugin for MenuPlugin {
         app.add_systems(OnEnter(AppState::Menu), spawn_menu)
             .add_systems(
                 Update,
-                (menu_input, bob_menu_ship).run_if(in_state(AppState::Menu)),
-            );
+                (
+                    menu_input,
+                    guide_input,
+                    bob_menu_ship,
+                    menu_flame,
+                    drift_rocks,
+                )
+                    .run_if(in_state(AppState::Menu)),
+            )
+            .add_systems(Update, pulse);
     }
 }
 
@@ -39,8 +55,10 @@ fn spawn_menu(
     mut commands: Commands,
     assets: Res<GameAssets>,
     game: Res<Game>,
+    arena: Res<Arena>,
     strings: Res<Strings>,
     settings: Res<Settings>,
+    mut rng: ResMut<Rng>,
 ) {
     commands.spawn((
         Sprite {
@@ -52,12 +70,34 @@ fn spawn_menu(
         MenuShip,
         DespawnOnExit(AppState::Menu),
     ));
+    for index in 0..DRIFT_COUNT {
+        let size = rng.range(60.0, 170.0);
+        commands.spawn((
+            Sprite {
+                image: assets.rocks[index % assets.rocks.len()].clone(),
+                custom_size: Some(Vec2::splat(size)),
+                color: Color::WHITE.with_alpha(0.3),
+                ..default()
+            },
+            Transform::from_xyz(
+                (rng.rand() - 0.5) * WORLD_W * 1.2,
+                (rng.rand() - 0.5) * arena.half_h * 2.0,
+                -3.0,
+            )
+            .with_rotation(Quat::from_rotation_z(rng.rand() * std::f32::consts::TAU)),
+            MenuDrift {
+                speed: rng.range(25.0, 70.0),
+                spin: rng.range(-0.6, 0.6),
+            },
+            DespawnOnExit(AppState::Menu),
+        ));
+    }
     commands
         .spawn((
             Node {
                 position_type: PositionType::Absolute,
                 width: Val::Percent(100.0),
-                bottom: Val::Percent(2.0),
+                bottom: Val::Percent(1.5),
                 justify_content: JustifyContent::Center,
                 ..default()
             },
@@ -65,20 +105,25 @@ fn spawn_menu(
         ))
         .with_child(text(
             &assets.font,
-            VERSION_LABEL,
-            2.6,
-            COL_TEXT.with_alpha(0.55),
+            FOOTER_LABEL,
+            2.4,
+            COL_TEXT.with_alpha(0.5),
         ));
     commands
         .spawn((fullscreen_column(), DespawnOnExit(AppState::Menu)))
         .with_children(|column| {
             column.spawn(Node {
-                height: Val::Percent(24.0),
+                height: Val::Percent(19.0),
                 ..default()
             });
             column.spawn((
-                text(&assets.font, strings.title.clone(), 10.5, COL_GREEN),
+                text(&assets.font, strings.title.clone(), 9.6, COL_GREEN),
                 shadow(),
+                UiTransform::IDENTITY,
+                Pulse {
+                    speed: 2.2,
+                    amount: 0.035,
+                },
             ));
             column.spawn(chip()).with_child(text(
                 &assets.font,
@@ -87,18 +132,123 @@ fn spawn_menu(
                 COL_GOLD,
             ));
             column.spawn(Node {
-                height: Val::Percent(5.0),
+                height: Val::Percent(3.0),
                 ..default()
             });
             column
                 .spawn((button(58.0, 16.0, COL_GREEN), PlayButton))
-                .with_child((text(&assets.font, strings.play.clone(), 7.0, COL_BG), Blink));
+                .with_child((
+                    text(&assets.font, strings.play.clone(), 7.0, COL_BG),
+                    Blink,
+                    UiTransform::IDENTITY,
+                    Pulse {
+                        speed: 4.0,
+                        amount: 0.06,
+                    },
+                ));
             column.spawn(Node {
-                height: Val::Percent(4.0),
+                height: Val::Percent(2.0),
                 ..default()
             });
             spawn_toggles(column, &assets, &strings, &settings);
+            column
+                .spawn((button(58.0, 11.0, COL_PANEL_SOFT), GuideButton))
+                .with_child(text(&assets.font, strings.guide.clone(), 3.6, COL_TEXT));
         });
+}
+
+fn spawn_guide(commands: &mut Commands, assets: &GameAssets, strings: &Strings) {
+    let rows = [
+        (PickupKind::Star, &strings.guide_star),
+        (PickupKind::Shield, &strings.guide_shield),
+        (PickupKind::Slow, &strings.guide_slow),
+        (PickupKind::Magnet, &strings.guide_magnet),
+        (PickupKind::Smash, &strings.guide_smash),
+    ];
+    commands
+        .spawn((
+            Node {
+                position_type: PositionType::Absolute,
+                ..fullscreen_column()
+            },
+            BackgroundColor(Color::srgba(0.0, 0.0, 0.05, 0.7)),
+            GlobalZIndex(10),
+            GuideOverlay,
+            DespawnOnExit(AppState::Menu),
+        ))
+        .with_children(|root| {
+            root.spawn(card()).with_children(|panel| {
+                panel.spawn((
+                    text(&assets.font, strings.guide_title.clone(), 6.5, COL_TEXT),
+                    shadow(),
+                ));
+                panel.spawn(text(
+                    &assets.font,
+                    strings.guide_controls.clone(),
+                    3.4,
+                    COL_GOLD,
+                ));
+                for (kind, label) in rows {
+                    panel
+                        .spawn(Node {
+                            width: Val::Percent(100.0),
+                            align_items: AlignItems::Center,
+                            column_gap: Val::Vw(3.0),
+                            ..default()
+                        })
+                        .with_children(|row| {
+                            row.spawn((
+                                Node {
+                                    width: Val::Vw(10.0),
+                                    height: Val::Vw(10.0),
+                                    flex_shrink: 0.0,
+                                    ..default()
+                                },
+                                ImageNode::new(assets.pickup_image(kind).clone()),
+                            ));
+                            row.spawn((
+                                Text::new(label.clone()),
+                                TextFont {
+                                    font: assets.font.clone().into(),
+                                    font_size: bevy::text::FontSize::Vw(3.0),
+                                    ..default()
+                                },
+                                TextColor(COL_TEXT),
+                            ));
+                        });
+                }
+                panel
+                    .spawn((button(58.0, 12.0, COL_GREEN), GuideClose))
+                    .with_child(text(&assets.font, strings.guide_close.clone(), 4.5, COL_BG));
+            });
+        });
+}
+
+fn guide_input(
+    mut commands: Commands,
+    assets: Res<GameAssets>,
+    strings: Res<Strings>,
+    pointer: Pointer,
+    open: Query<&Interaction, (With<GuideButton>, Changed<Interaction>)>,
+    close: Query<&Interaction, (With<GuideClose>, Changed<Interaction>)>,
+    overlay: Query<Entity, With<GuideOverlay>>,
+) {
+    if let Ok(entity) = overlay.single() {
+        let closing = close.iter().any(|i| *i == Interaction::Pressed)
+            || pointer.key_just_pressed(KeyCode::Escape);
+        if closing {
+            commands.entity(entity).despawn();
+        }
+    } else if open.iter().any(|i| *i == Interaction::Pressed) {
+        spawn_guide(&mut commands, &assets, &strings);
+    }
+}
+
+fn pulse(time: Res<Time>, mut items: Query<(&Pulse, &mut UiTransform)>) {
+    for (pulse, mut transform) in &mut items {
+        transform.scale =
+            Vec2::splat(1.0 + (time.elapsed_secs() * pulse.speed).sin() * pulse.amount);
+    }
 }
 
 fn bob_menu_ship(time: Res<Time>, mut ships: Query<&mut Transform, With<MenuShip>>) {
@@ -108,14 +258,67 @@ fn bob_menu_ship(time: Res<Time>, mut ships: Query<&mut Transform, With<MenuShip
     }
 }
 
+fn menu_flame(
+    mut commands: Commands,
+    time: Res<Time>,
+    mut rng: ResMut<Rng>,
+    mut timer: Local<f32>,
+    ship: Single<&Transform, With<MenuShip>>,
+) {
+    *timer -= time.delta_secs();
+    if *timer > 0.0 {
+        return;
+    }
+    *timer = FLAME_INTERVAL;
+    let color = if rng.rand() > 0.5 {
+        COL_FLAME_A
+    } else {
+        COL_FLAME_B
+    };
+    commands.spawn((
+        Sprite::from_color(color, Vec2::splat(9.0)),
+        Transform::from_xyz(
+            ship.translation.x + (rng.rand() - 0.5) * 14.0,
+            ship.translation.y - SHIP_SIZE * 0.5,
+            0.9,
+        ),
+        Particle {
+            vel: Vec2::new(0.0, -170.0),
+            life: 0.4,
+            max: 0.4,
+        },
+    ));
+}
+
+fn drift_rocks(
+    time: Res<Time>,
+    arena: Res<Arena>,
+    mut rocks: Query<(&mut Transform, &Sprite, &MenuDrift)>,
+) {
+    let dt = time.delta_secs();
+    for (mut transform, sprite, drift) in &mut rocks {
+        transform.translation.y -= drift.speed * dt;
+        transform.rotate_z(drift.spin * dt);
+        let size = sprite.custom_size.map_or(0.0, |s| s.y);
+        if transform.translation.y < -arena.half_h - size {
+            transform.translation.y = arena.half_h + size;
+        }
+    }
+}
+
 fn menu_input(
     mut feedback: Feedback,
     pointer: Pointer,
     buttons: Query<&Interaction, With<Button>>,
     play_button: Query<&Interaction, (With<PlayButton>, Changed<Interaction>)>,
+    overlay: Query<(), With<GuideOverlay>>,
     mut pending: Local<bool>,
     mut next: ResMut<NextState<AppState>>,
 ) {
+    if !overlay.is_empty() {
+        *pending = false;
+        return;
+    }
     let play_pressed = play_button.iter().any(|i| *i == Interaction::Pressed);
     if play_pressed || tap_outside_ui(&mut pending, pointer.just_pressed(), &buttons) {
         feedback.play(Sound::Start);

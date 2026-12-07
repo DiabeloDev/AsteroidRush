@@ -82,6 +82,27 @@ pub(crate) struct Blink;
 #[derive(Component)]
 pub(crate) struct MenuShip;
 
+#[derive(Component)]
+pub(crate) struct MenuDrift {
+    pub(crate) speed: f32,
+    pub(crate) spin: f32,
+}
+
+#[derive(Component)]
+pub(crate) struct Pulse {
+    pub(crate) speed: f32,
+    pub(crate) amount: f32,
+}
+
+#[derive(Component)]
+pub(crate) struct GuideButton;
+
+#[derive(Component)]
+pub(crate) struct GuideClose;
+
+#[derive(Component)]
+pub(crate) struct GuideOverlay;
+
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub(crate) enum PickupKind {
     Star,

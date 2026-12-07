@@ -14,4 +14,13 @@
     vibration: "WIBRACJE",
     on: "WL",
     off: "WYL",
+    guide: "JAK GRAC",
+    guide_title: "JAK GRAC",
+    guide_close: "ZAMKNIJ",
+    guide_controls: "PRZESUWAJ PALEC\nUNIKAJ SKAL",
+    guide_star: "GWIAZDKA\nPUNKTY",
+    guide_shield: "TARCZA\nPRZETRWASZ UDERZENIE",
+    guide_slow: "SPOWOLNIENIE\nSKALY WOLNIEJ",
+    guide_magnet: "MAGNES\nPRZYCIAGA GWIAZDKI",
+    guide_smash: "SMASH\nPEDZ I NISZCZ SKALY",
 )

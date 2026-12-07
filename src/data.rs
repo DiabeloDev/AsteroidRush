@@ -100,6 +100,15 @@ pub(crate) struct Strings {
     pub(crate) vibration: String,
     pub(crate) on: String,
     pub(crate) off: String,
+    pub(crate) guide: String,
+    pub(crate) guide_title: String,
+    pub(crate) guide_close: String,
+    pub(crate) guide_controls: String,
+    pub(crate) guide_star: String,
+    pub(crate) guide_shield: String,
+    pub(crate) guide_slow: String,
+    pub(crate) guide_magnet: String,
+    pub(crate) guide_smash: String,
 }
 
 const BALANCE_RON: &str = include_str!("assets/data/balance.ron");
