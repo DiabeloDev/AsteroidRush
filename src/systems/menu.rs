@@ -2,7 +2,7 @@ use bevy::prelude::*;
 
 use crate::audio::Sound;
 use crate::components::{Blink, MenuShip, PlayButton};
-use crate::config::{COL_BG, COL_GOLD, COL_GREEN};
+use crate::config::{COL_BG, COL_GOLD, COL_GREEN, COL_TEXT};
 use crate::data::Strings;
 use crate::input::{Pointer, tap_outside_ui};
 use crate::loader::GameAssets;
@@ -15,6 +15,13 @@ use crate::ui::{button, chip, fullscreen_column, shadow, text};
 
 const SHIP_BASE_Y: f32 = 250.0;
 const SHIP_SIZE: f32 = 110.0;
+const VERSION_LABEL: &str = concat!(
+    "v",
+    env!("CARGO_PKG_VERSION"),
+    " (",
+    env!("BUILD_COMMIT"),
+    ")"
+);
 
 pub(crate) struct MenuPlugin;
 
@@ -45,6 +52,23 @@ fn spawn_menu(
         MenuShip,
         DespawnOnExit(AppState::Menu),
     ));
+    commands
+        .spawn((
+            Node {
+                position_type: PositionType::Absolute,
+                width: Val::Percent(100.0),
+                bottom: Val::Percent(2.0),
+                justify_content: JustifyContent::Center,
+                ..default()
+            },
+            DespawnOnExit(AppState::Menu),
+        ))
+        .with_child(text(
+            &assets.font,
+            VERSION_LABEL,
+            2.6,
+            COL_TEXT.with_alpha(0.55),
+        ));
     commands
         .spawn((fullscreen_column(), DespawnOnExit(AppState::Menu)))
         .with_children(|column| {
