@@ -17,6 +17,12 @@ use crate::ui::{button_node, button_with, shadow, text};
 
 const TOP_BAR_HEIGHT: f32 = 12.0;
 
+#[cfg(target_arch = "wasm32")]
+const TOP_BAR_OFFSET: f32 = 2.0;
+#[cfg(not(target_arch = "wasm32"))]
+const TOP_BAR_OFFSET: f32 = 7.0;
+const ROW_BELOW_BAR: f32 = TOP_BAR_OFFSET + 8.0;
+
 type ScoreQuery<'w, 's> = Query<
     'w,
     's,
@@ -67,7 +73,7 @@ fn spawn_top_bar(commands: &mut Commands, assets: &GameAssets, strings: &Strings
             Node {
                 position_type: PositionType::Absolute,
                 width: Val::Percent(100.0),
-                top: Val::Percent(7.0),
+                top: Val::Percent(TOP_BAR_OFFSET),
                 padding: UiRect::horizontal(Val::Percent(5.0)),
                 display: Display::Grid,
                 grid_template_columns: vec![
@@ -118,7 +124,7 @@ fn spawn_combo_text(commands: &mut Commands, assets: &GameAssets) {
     commands.spawn((
         Node {
             position_type: PositionType::Absolute,
-            top: Val::Percent(15.0),
+            top: Val::Percent(ROW_BELOW_BAR),
             right: Val::Percent(5.0),
             ..default()
         },
@@ -145,7 +151,7 @@ fn spawn_effect_icons(commands: &mut Commands, assets: &GameAssets) {
         .spawn((
             Node {
                 position_type: PositionType::Absolute,
-                top: Val::Percent(15.0),
+                top: Val::Percent(ROW_BELOW_BAR),
                 left: Val::Percent(5.0),
                 flex_direction: FlexDirection::Row,
                 column_gap: Val::Vw(2.0),

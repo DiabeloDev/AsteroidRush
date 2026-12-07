@@ -1,6 +1,7 @@
 use bevy::prelude::*;
 
 pub(crate) const WORLD_W: f32 = 480.0;
+pub(crate) const DESIGN_ASPECT: f32 = 480.0 / 900.0;
 
 pub(crate) const COL_BG: Color = Color::srgb(0.04, 0.05, 0.11);
 pub(crate) const COL_TEXT: Color = Color::srgb(0.92, 0.95, 1.0);

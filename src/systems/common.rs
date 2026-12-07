@@ -1,4 +1,4 @@
-use bevy::camera::ScalingMode;
+use bevy::camera::{ScalingMode, Viewport};
 use bevy::color::Alpha;
 use bevy::prelude::*;
 use bevy::window::PrimaryWindow;
@@ -6,6 +6,7 @@ use bevy::window::PrimaryWindow;
 use crate::components::{Blink, Fragment, Particle, SlideIn, Star};
 use crate::config::WORLD_W;
 use crate::data::Balance;
+use crate::input::play_area;
 use crate::resources::{Arena, Rng, Shake};
 use crate::state::AppState;
 
@@ -16,6 +17,7 @@ impl Plugin for CommonPlugin {
         app.add_systems(Startup, setup).add_systems(
             Update,
             (
+                fit_viewport,
                 update_arena,
                 move_stars,
                 blink,
@@ -59,10 +61,38 @@ fn setup(mut commands: Commands, mut rng: ResMut<Rng>) {
 }
 
 fn update_arena(windows: Query<&Window, With<PrimaryWindow>>, mut arena: ResMut<Arena>) {
-    if let Ok(w) = windows.single()
-        && w.width() > 0.0
-    {
-        arena.half_h = w.height() / w.width() * WORLD_W / 2.0;
+    if let Ok(w) = windows.single() {
+        let size = play_area(Vec2::new(w.width(), w.height())).1;
+        arena.half_h = size.y / size.x * WORLD_W / 2.0;
+    }
+}
+
+fn fit_viewport(
+    windows: Query<&Window, With<PrimaryWindow>>,
+    mut camera: Single<&mut Camera, With<Camera2d>>,
+) {
+    let Ok(window) = windows.single() else {
+        return;
+    };
+    let full = Vec2::new(
+        window.physical_width() as f32,
+        window.physical_height() as f32,
+    );
+    let (offset, size) = play_area(full);
+    let wanted = (offset.x > 0.0).then(|| Viewport {
+        physical_position: offset.as_uvec2(),
+        physical_size: size.as_uvec2(),
+        ..default()
+    });
+    let same = match (&camera.viewport, &wanted) {
+        (None, None) => true,
+        (Some(a), Some(b)) => {
+            a.physical_position == b.physical_position && a.physical_size == b.physical_size
+        }
+        _ => false,
+    };
+    if !same {
+        camera.viewport = wanted;
     }
 }
 

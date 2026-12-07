@@ -2,7 +2,7 @@ use bevy::ecs::system::SystemParam;
 use bevy::prelude::*;
 use bevy::window::PrimaryWindow;
 
-use crate::config::WORLD_W;
+use crate::config::{DESIGN_ASPECT, WORLD_W};
 
 #[derive(SystemParam)]
 pub(crate) struct Pointer<'w, 's> {
@@ -10,6 +10,19 @@ pub(crate) struct Pointer<'w, 's> {
     mouse: Res<'w, ButtonInput<MouseButton>>,
     touches: Res<'w, Touches>,
     windows: Query<'w, 's, &'static Window, With<PrimaryWindow>>,
+}
+
+pub(crate) fn play_area(size: Vec2) -> (Vec2, Vec2) {
+    let size = size.max(Vec2::ONE);
+    if size.x / size.y > DESIGN_ASPECT {
+        let width = size.y * DESIGN_ASPECT;
+        (
+            Vec2::new((size.x - width) / 2.0, 0.0),
+            Vec2::new(width, size.y),
+        )
+    } else {
+        (Vec2::ZERO, size)
+    }
 }
 
 impl Pointer<'_, '_> {
@@ -25,20 +38,25 @@ impl Pointer<'_, '_> {
     }
 
     pub(crate) fn position(&self) -> Option<Vec2> {
-        if let Some(touch) = self.touches.iter().next() {
-            return Some(touch.position());
-        }
-        if self.mouse.pressed(MouseButton::Left) {
-            return self.windows.single().ok().and_then(|w| w.cursor_position());
-        }
-        None
+        let raw = if let Some(touch) = self.touches.iter().next() {
+            Some(touch.position())
+        } else if self.mouse.pressed(MouseButton::Left) {
+            self.windows.single().ok().and_then(|w| w.cursor_position())
+        } else {
+            None
+        };
+        raw.map(|pos| pos - play_area(self.full_size()).0)
+    }
+
+    fn full_size(&self) -> Vec2 {
+        self.windows
+            .single()
+            .map(|w| Vec2::new(w.width(), w.height()))
+            .unwrap_or(Vec2::new(WORLD_W, 900.0))
     }
 
     pub(crate) fn window_size(&self) -> Vec2 {
-        self.windows
-            .single()
-            .map(|w| Vec2::new(w.width().max(1.0), w.height().max(1.0)))
-            .unwrap_or(Vec2::new(WORLD_W, 900.0))
+        play_area(self.full_size()).1
     }
 
     pub(crate) fn steer_axis(&self) -> f32 {
