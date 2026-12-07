@@ -13,7 +13,9 @@ use crate::data::{Balance, Strings};
 use crate::loader::GameAssets;
 use crate::resources::{Game, PowerUps};
 use crate::state::AppState;
-use crate::ui::{button_node, button_with, chip, shadow, text};
+use crate::ui::{button_node, button_with, shadow, text};
+
+const TOP_BAR_HEIGHT: f32 = 12.0;
 
 type ScoreQuery<'w, 's> = Query<
     'w,
@@ -32,13 +34,34 @@ pub(crate) fn spawn_hud(
     strings: Res<Strings>,
     game: Res<Game>,
 ) {
-    spawn_score_row(&mut commands, &assets, &strings, &game);
-    spawn_pause_button(&mut commands, &assets);
+    spawn_top_bar(&mut commands, &assets, &strings, &game);
     spawn_combo_text(&mut commands, &assets);
     spawn_effect_icons(&mut commands, &assets);
 }
 
-fn spawn_score_row(commands: &mut Commands, assets: &GameAssets, strings: &Strings, game: &Game) {
+fn hud_chip(min_width_vw: f32, align: JustifySelf) -> impl Bundle {
+    (
+        Node {
+            height: Val::Vw(TOP_BAR_HEIGHT),
+            min_width: Val::Vw(min_width_vw),
+            padding: UiRect::horizontal(Val::Vw(3.0)),
+            border: UiRect::all(Val::Px(2.0)),
+            border_radius: BorderRadius::all(Val::Px(12.0)),
+            align_items: AlignItems::Center,
+            justify_content: JustifyContent::Center,
+            justify_self: align,
+            ..default()
+        },
+        BackgroundColor(COL_PANEL_SOFT),
+        BorderColor::all(Color::srgba(1.0, 1.0, 1.0, 0.18)),
+    )
+}
+
+fn spawn_top_bar(commands: &mut Commands, assets: &GameAssets, strings: &Strings, game: &Game) {
+    let pause_node = Node {
+        column_gap: Val::Vw(1.4),
+        ..button_node(TOP_BAR_HEIGHT, TOP_BAR_HEIGHT)
+    };
     commands
         .spawn((
             Node {
@@ -46,20 +69,40 @@ fn spawn_score_row(commands: &mut Commands, assets: &GameAssets, strings: &Strin
                 width: Val::Percent(100.0),
                 top: Val::Percent(7.0),
                 padding: UiRect::horizontal(Val::Percent(5.0)),
-                justify_content: JustifyContent::SpaceBetween,
+                display: Display::Grid,
+                grid_template_columns: vec![
+                    RepeatedGridTrack::flex(1, 1.0),
+                    RepeatedGridTrack::auto(1),
+                    RepeatedGridTrack::flex(1, 1.0),
+                ],
+                align_items: AlignItems::Center,
                 ..default()
             },
             DespawnOnExit(AppState::Playing),
         ))
         .with_children(|row| {
-            row.spawn(chip()).with_child((
+            row.spawn(hud_chip(16.0, JustifySelf::Start)).with_child((
                 text(&assets.font, "0", 7.0, COL_TEXT),
                 shadow(),
                 ScoreText,
                 ScorePop::default(),
                 UiTransform::IDENTITY,
             ));
-            row.spawn(chip()).with_child((
+            row.spawn((button_with(pause_node, COL_PANEL_SOFT), PauseButton))
+                .with_children(|button| {
+                    for _ in 0..2 {
+                        button.spawn((
+                            Node {
+                                width: Val::Vw(1.7),
+                                height: Val::Vw(5.2),
+                                border_radius: BorderRadius::all(Val::Px(2.0)),
+                                ..default()
+                            },
+                            BackgroundColor(COL_TEXT),
+                        ));
+                    }
+                });
+            row.spawn(hud_chip(0.0, JustifySelf::End)).with_child((
                 text(
                     &assets.font,
                     format!("{}{}", strings.hud_best, game.best),
@@ -69,23 +112,6 @@ fn spawn_score_row(commands: &mut Commands, assets: &GameAssets, strings: &Strin
                 BestText,
             ));
         });
-}
-
-fn spawn_pause_button(commands: &mut Commands, assets: &GameAssets) {
-    let node = Node {
-        position_type: PositionType::Absolute,
-        left: Val::Percent(50.0),
-        top: Val::Percent(7.0),
-        margin: UiRect::left(Val::Vw(-6.0)),
-        ..button_node(12.0, 12.0)
-    };
-    commands
-        .spawn((
-            button_with(node, COL_PANEL_SOFT),
-            PauseButton,
-            DespawnOnExit(AppState::Playing),
-        ))
-        .with_child(text(&assets.font, "II", 4.5, COL_TEXT));
 }
 
 fn spawn_combo_text(commands: &mut Commands, assets: &GameAssets) {
