@@ -4,8 +4,10 @@ use bevy::prelude::*;
 use bevy::text::FontSize;
 
 use crate::audio::Sound;
-use crate::components::{Particle, Popup};
-use crate::config::{COL_NEAR, POPUP_LIFE, POPUP_RISE, POPUP_SIZE};
+use crate::components::{Particle, Popup, Wave};
+use crate::config::{
+    COL_NEAR, POPUP_LIFE, POPUP_RISE, POPUP_SIZE, WAVE_BASE_SIZE, WAVE_START_SCALE,
+};
 use crate::haptics;
 use crate::loader::GameAssets;
 use crate::resources::{Rng, Shake};
@@ -56,6 +58,26 @@ impl Feedback<'_, '_> {
             let color = if k % 2 == 0 { COL_NEAR } else { Color::WHITE };
             self.spark(pos, color, Vec2::from_angle(angle) * speed, life);
         }
+    }
+
+    pub(crate) fn wave(&mut self, pos: Vec2, color: Color, to: f32, life: f32) {
+        self.commands.spawn((
+            Sprite {
+                image: self.assets.wave.clone(),
+                color,
+                custom_size: Some(Vec2::splat(WAVE_BASE_SIZE)),
+                ..default()
+            },
+            Transform::from_translation(pos.extend(2.2)).with_scale(Vec3::splat(WAVE_START_SCALE)),
+            Wave {
+                life,
+                max: life,
+                from: WAVE_START_SCALE,
+                to,
+                alpha: 0.9,
+            },
+            DespawnOnExit(AppState::Playing),
+        ));
     }
 
     pub(crate) fn popup(&mut self, text: String, pos: Vec2, color: Color) {

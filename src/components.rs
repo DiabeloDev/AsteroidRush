@@ -133,6 +133,15 @@ pub(crate) struct Pickup {
 pub(crate) struct ShieldRing;
 
 #[derive(Component)]
+pub(crate) struct Wave {
+    pub(crate) life: f32,
+    pub(crate) max: f32,
+    pub(crate) from: f32,
+    pub(crate) to: f32,
+    pub(crate) alpha: f32,
+}
+
+#[derive(Component)]
 pub(crate) struct Popup {
     pub(crate) life: f32,
     pub(crate) max: f32,

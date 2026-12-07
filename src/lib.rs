@@ -20,8 +20,9 @@ use config::COL_BG;
 use resources::{Arena, Game, HitStop, Paused, PowerUps, ReopenSettings, ReplayDelay, Rng, Shake};
 use state::AppState;
 use systems::{
-    common::CommonPlugin, game_over::GameOverPlugin, gameplay::GameplayPlugin, menu::MenuPlugin,
-    pause::PausePlugin, power::PowerPlugin, toggles::TogglesPlugin,
+    common::CommonPlugin, effects::EffectsPlugin, game_over::GameOverPlugin,
+    gameplay::GameplayPlugin, menu::MenuPlugin, pause::PausePlugin, power::PowerPlugin,
+    toggles::TogglesPlugin,
 };
 
 #[cfg(target_arch = "wasm32")]
@@ -89,6 +90,7 @@ pub fn main() {
             PausePlugin,
             TogglesPlugin,
             PowerPlugin,
+            EffectsPlugin,
         ))
         .run();
 }

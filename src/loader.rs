@@ -15,6 +15,7 @@ pub(crate) struct GameAssets {
     pub(crate) magnet: Handle<Image>,
     pub(crate) smash: Handle<Image>,
     pub(crate) ring: Handle<Image>,
+    pub(crate) wave: Handle<Image>,
     pub(crate) dodge: Handle<AudioSource>,
     pub(crate) hit: Handle<AudioSource>,
     pub(crate) start: Handle<AudioSource>,
@@ -61,6 +62,7 @@ pub(crate) fn embed_assets(app: &mut App) {
     embedded_asset!(app, "assets/magnet.png");
     embedded_asset!(app, "assets/smash.png");
     embedded_asset!(app, "assets/shield_ring.png");
+    embedded_asset!(app, "assets/wave.png");
 }
 
 pub(crate) fn load_assets(app: &mut App) -> GameAssets {
@@ -80,6 +82,7 @@ pub(crate) fn load_assets(app: &mut App) -> GameAssets {
         magnet: server.load("embedded://asteroid_rush/assets/magnet.png"),
         smash: server.load("embedded://asteroid_rush/assets/smash.png"),
         ring: server.load("embedded://asteroid_rush/assets/shield_ring.png"),
+        wave: server.load("embedded://asteroid_rush/assets/wave.png"),
         dodge: audio.add(make_sfx(700.0, 1100.0, 0.07, 0.22, 0.0)),
         hit: audio.add(make_sfx(220.0, 40.0, 0.6, 0.6, 0.65)),
         start: audio.add(make_sfx(300.0, 900.0, 0.18, 0.3, 0.0)),

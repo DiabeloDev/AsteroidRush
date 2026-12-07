@@ -4,7 +4,8 @@ use crate::audio::Sound;
 use crate::clock::Clock;
 use crate::components::{Hit, Player, Rock};
 use crate::config::{
-    BURST_SHIELD_BREAK, COL_NEAR, COL_SMASH, POPUP_NEAR_LIFT, SHIELD_BREAK_SHAKE, SMASH_SHAKE,
+    BURST_SHIELD_BREAK, COL_NEAR, COL_SHIELD, COL_SMASH, PICKUP_WAVE_LIFE, POPUP_NEAR_LIFT,
+    SHIELD_BREAK_SHAKE, SHIELD_BREAK_WAVE_SCALE, SMASH_SHAKE,
 };
 use crate::data::Balance;
 use crate::resources::{Game, PowerUps};
@@ -52,6 +53,7 @@ pub(crate) fn check_collision(
                 feedback.play(Sound::ShieldBreak);
                 feedback.vibrate(balance.effects.vibrate_near_ms * 2);
                 feedback.burst(pos, COL_NEAR, BURST_SHIELD_BREAK);
+                feedback.wave(ship, COL_SHIELD, SHIELD_BREAK_WAVE_SCALE, PICKUP_WAVE_LIFE);
                 continue;
             }
             if game.score > game.best {

@@ -6,9 +6,9 @@ use crate::clock::Clock;
 use crate::components::{Pickup, PickupKind, Player, ShieldRing};
 use crate::config::{
     BURST_POWER_UP, BURST_STAR, COL_BG, COL_GOLD, COL_MAGNET, COL_SHIELD, COL_SLOW, COL_SLOW_TINT,
-    COL_SMASH, INVULN_BLINK_ALPHA, INVULN_BLINK_HZ, PICKUP_MARGIN, PICKUP_SPIN, POPUP_STAR_LIFT,
-    SHIELD_RING_PULSE, SHIELD_RING_SIZE, SLOW_TINT_FADE_SECS, SMASH_BLINK_SECS, SMASH_TINT,
-    WORLD_W,
+    COL_SMASH, INVULN_BLINK_ALPHA, INVULN_BLINK_HZ, MAGNET_SHIP_TINT, PICKUP_MARGIN, PICKUP_SPIN,
+    PICKUP_WAVE_LIFE, PICKUP_WAVE_SCALE, POPUP_STAR_LIFT, SHIELD_RING_PULSE, SHIELD_RING_SIZE,
+    SLOW_SHIP_TINT, SLOW_TINT_FADE_SECS, SMASH_BLINK_SECS, SMASH_TINT, WORLD_W,
 };
 use crate::data::Balance;
 use crate::loader::GameAssets;
@@ -142,21 +142,25 @@ pub(crate) fn collect_pickups(
                 power.shield = true;
                 feedback.play(Sound::PowerUp);
                 feedback.burst(pos, color, BURST_POWER_UP);
+                feedback.wave(ship, color, PICKUP_WAVE_SCALE, PICKUP_WAVE_LIFE);
             }
             PickupKind::Slow => {
                 power.slow = cfg.slow_secs;
                 feedback.play(Sound::PowerUp);
                 feedback.burst(pos, color, BURST_POWER_UP);
+                feedback.wave(ship, color, PICKUP_WAVE_SCALE, PICKUP_WAVE_LIFE);
             }
             PickupKind::Magnet => {
                 power.magnet = cfg.magnet_secs;
                 feedback.play(Sound::PowerUp);
                 feedback.burst(pos, color, BURST_POWER_UP);
+                feedback.wave(ship, color, PICKUP_WAVE_SCALE, PICKUP_WAVE_LIFE);
             }
             PickupKind::Smash => {
                 power.smash = cfg.smash_secs;
                 feedback.play(Sound::PowerUp);
                 feedback.burst(pos, color, BURST_POWER_UP);
+                feedback.wave(ship, color, PICKUP_WAVE_SCALE * 1.6, PICKUP_WAVE_LIFE);
             }
         }
     }
@@ -181,6 +185,10 @@ pub(crate) fn sync_shield(
         } else {
             SMASH_TINT
         }
+    } else if power.slow > 0.0 {
+        SLOW_SHIP_TINT
+    } else if power.magnet > 0.0 {
+        MAGNET_SHIP_TINT
     } else {
         Color::WHITE
     };

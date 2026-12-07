@@ -4,7 +4,7 @@ use bevy::prelude::*;
 use bevy::window::PrimaryWindow;
 
 use crate::components::{Blink, Fragment, Particle, SlideIn, Star};
-use crate::config::{SMASH_STAR_BOOST, SMASH_STAR_STRETCH, WORLD_W};
+use crate::config::{SLOW_STAR_FACTOR, SMASH_STAR_BOOST, SMASH_STAR_STRETCH, WORLD_W};
 use crate::data::Balance;
 use crate::input::play_area;
 use crate::resources::{Arena, PowerUps, Rng, Shake};
@@ -109,6 +109,12 @@ fn move_stars(
         (_, true) => SMASH_STAR_BOOST,
         (true, false) => 3.0,
         (false, false) => 1.0,
+    };
+    let slowed = playing && !smashing && power.slow > 0.0;
+    let boost = if slowed {
+        boost * SLOW_STAR_FACTOR
+    } else {
+        boost
     };
     let stretch = if smashing { SMASH_STAR_STRETCH } else { 1.0 };
     let dt = time.delta_secs();

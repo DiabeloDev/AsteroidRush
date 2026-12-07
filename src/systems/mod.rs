@@ -1,5 +1,6 @@
 pub(crate) mod collision;
 pub(crate) mod common;
+pub(crate) mod effects;
 pub(crate) mod feedback;
 pub(crate) mod game_over;
 pub(crate) mod gameplay;
