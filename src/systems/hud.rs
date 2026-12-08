@@ -3,11 +3,13 @@ use bevy::prelude::*;
 use bevy::text::FontSize;
 
 use crate::components::{
-    BestText, ComboText, EffectBar, EffectIcon, PauseButton, PickupKind, ScorePop, ScoreText,
+    BestText, ComboText, EffectBar, EffectIcon, EffectImage, PauseButton, PickupKind, ScorePop,
+    ScoreText,
 };
 use crate::config::{
     COL_GOLD, COL_MAGNET, COL_PANEL_SOFT, COL_SHIELD, COL_SLOW, COL_SMASH, COL_TEXT,
-    COMBO_FADE_SECS, COMBO_MIN_ALPHA, SCORE_POP_SCALE, SCORE_POP_SPEED,
+    COMBO_FADE_SECS, COMBO_MIN_ALPHA, POWER_WARN_BLINK_HZ, POWER_WARN_SECS, SCORE_POP_SCALE,
+    SCORE_POP_SPEED,
 };
 use crate::data::{Balance, Strings};
 use crate::loader::GameAssets;
@@ -179,6 +181,7 @@ fn spawn_effect_icons(commands: &mut Commands, assets: &GameAssets) {
                             ..default()
                         },
                         ImageNode::new(assets.pickup_image(kind).clone()),
+                        EffectImage(kind),
                     ));
                     icon.spawn((
                         Node {
@@ -226,10 +229,12 @@ pub(crate) fn update_hud(
 }
 
 pub(crate) fn update_effects(
+    time: Res<Time>,
     power: Res<PowerUps>,
     balance: Res<Balance>,
     mut icons: Query<(&EffectIcon, &mut Node), Without<EffectBar>>,
     mut bars: Query<(&EffectBar, &mut Node), Without<EffectIcon>>,
+    mut images: Query<(&EffectImage, &mut ImageNode)>,
     mut combo: Query<(&mut Text, &mut TextColor), With<ComboText>>,
 ) {
     let remaining = |kind: PickupKind| match kind {
@@ -247,6 +252,22 @@ pub(crate) fn update_effects(
         };
         node.map_unchanged(|node| &mut node.display)
             .set_if_neq(display);
+    }
+    let seconds = |kind: PickupKind| match kind {
+        PickupKind::Slow => power.slow,
+        PickupKind::Magnet => power.magnet,
+        PickupKind::Smash => power.smash,
+        _ => f32::MAX,
+    };
+    let visible = (time.elapsed_secs() * POWER_WARN_BLINK_HZ).fract() < 0.5;
+    for (image, mut node) in &mut images {
+        let left = seconds(image.0);
+        let alpha = if left > 0.0 && left <= POWER_WARN_SECS && !visible {
+            0.0
+        } else {
+            1.0
+        };
+        node.color.set_alpha(alpha);
     }
     for (bar, node) in &mut bars {
         let width = Val::Percent(remaining(bar.0).clamp(0.0, 1.0) * 100.0);

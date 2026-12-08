@@ -92,3 +92,5 @@ pub(crate) const ROCK_DUST_COLORS: [Color; 3] = [
     Color::srgb(0.78, 0.7, 0.6),
     Color::srgb(0.45, 0.38, 0.32),
 ];
+pub(crate) const POWER_WARN_SECS: f32 = 2.0;
+pub(crate) const POWER_WARN_BLINK_HZ: f32 = 1.0;

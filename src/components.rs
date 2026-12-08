@@ -157,6 +157,9 @@ pub(crate) struct EffectIcon(pub(crate) PickupKind);
 pub(crate) struct EffectBar(pub(crate) PickupKind);
 
 #[derive(Component)]
+pub(crate) struct EffectImage(pub(crate) PickupKind);
+
+#[derive(Component)]
 pub(crate) struct MusicTrack;
 
 #[derive(Component)]

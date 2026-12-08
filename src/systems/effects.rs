@@ -1,10 +1,11 @@
 use bevy::color::Alpha;
 use bevy::prelude::*;
 
+use crate::audio::Sound;
 use crate::components::{Particle, Player, Rock, Wave};
 use crate::config::{
-    COL_MAGNET, COL_SLOW, MAGNET_SPARK_INTERVAL, MAGNET_SPARK_LIFE, SLOW_ROCK_TINT,
-    SLOW_WAVE_INTERVAL, SLOW_WAVE_LIFE, SLOW_WAVE_SCALE,
+    COL_MAGNET, COL_SLOW, MAGNET_SPARK_INTERVAL, MAGNET_SPARK_LIFE, POWER_WARN_SECS,
+    SLOW_ROCK_TINT, SLOW_WAVE_INTERVAL, SLOW_WAVE_LIFE, SLOW_WAVE_SCALE,
 };
 use crate::data::Balance;
 use crate::resources::{PowerUps, Rng};
@@ -18,7 +19,13 @@ impl Plugin for EffectsPlugin {
     fn build(&self, app: &mut App) {
         app.add_systems(
             Update,
-            (animate_waves, slow_waves, tint_rocks, magnet_sparks)
+            (
+                animate_waves,
+                slow_waves,
+                tint_rocks,
+                magnet_sparks,
+                power_warning,
+            )
                 .run_if(in_state(AppState::Playing).and_then(not_paused)),
         );
     }
@@ -113,4 +120,19 @@ fn magnet_sparks(
         },
         DespawnOnExit(AppState::Playing),
     ));
+}
+
+fn power_warning(mut feedback: Feedback, power: Res<PowerUps>, mut previous: Local<[f32; 3]>) {
+    let current = [power.slow, power.magnet, power.smash];
+    let marks = [POWER_WARN_SECS, POWER_WARN_SECS * 0.5];
+    let mut cross = false;
+    for (before, now) in previous.iter().zip(current) {
+        if now > 0.0 && marks.iter().any(|mark| *before > *mark && now <= *mark) {
+            cross = true;
+        }
+    }
+    if cross {
+        feedback.play(Sound::Warning);
+    }
+    *previous = current;
 }

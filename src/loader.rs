@@ -23,6 +23,7 @@ pub(crate) struct GameAssets {
     pub(crate) pickup: Handle<AudioSource>,
     pub(crate) power: Handle<AudioSource>,
     pub(crate) shield_break: Handle<AudioSource>,
+    pub(crate) warning: Handle<AudioSource>,
     pub(crate) music: Handle<AudioSource>,
 }
 
@@ -46,6 +47,7 @@ impl GameAssets {
             Sound::Pickup => &self.pickup,
             Sound::PowerUp => &self.power,
             Sound::ShieldBreak => &self.shield_break,
+            Sound::Warning => &self.warning,
         }
     }
 }
@@ -90,6 +92,7 @@ pub(crate) fn load_assets(app: &mut App) -> GameAssets {
         pickup: audio.add(make_sfx(600.0, 1800.0, 0.12, 0.25, 0.0)),
         power: audio.add(make_sfx(400.0, 1300.0, 0.3, 0.3, 0.0)),
         shield_break: audio.add(make_sfx(600.0, 120.0, 0.3, 0.4, 0.4)),
+        warning: audio.add(make_sfx(880.0, 880.0, 0.09, 0.2, 0.0)),
         music: audio.add(make_music()),
     }
 }

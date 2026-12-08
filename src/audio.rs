@@ -77,4 +77,5 @@ pub(crate) enum Sound {
     Pickup,
     PowerUp,
     ShieldBreak,
+    Warning,
 }
