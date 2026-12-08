@@ -32,7 +32,7 @@ jobs:
         run: |
           version=$(grep -m1 '^version' Cargo.toml | cut -d'"' -f2)
           tar -czf "AsteroidRush-v${version}-linux-x86_64.tar.gz" -C target/release asteroid_rush
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: linux
           path: AsteroidRush-v*-linux-x86_64.tar.gz
@@ -50,7 +50,7 @@ jobs:
           git remote add origin "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git"
           git fetch --depth=1 origin "${{ github.ref }}"
           git checkout FETCH_HEAD
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: "17"
@@ -80,7 +80,7 @@ jobs:
         run: |
           version=$(grep -m1 '^version' Cargo.toml | cut -d'"' -f2)
           mv target/release/apk/AsteroidRush.apk "target/release/apk/AsteroidRush-v${version}.apk"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: android
           path: target/release/apk/AsteroidRush-v*.apk
@@ -110,7 +110,7 @@ jobs:
           mkdir dist
           wasm-bindgen --target web --no-typescript --remove-name-section --remove-producers-section --out-dir dist target/wasm32-unknown-unknown/web/asteroid_rush.wasm
           cp web/index.html dist/
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@v5
         with:
           path: dist
 
@@ -125,18 +125,18 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5
 
   publish:
     if: startsWith(github.ref, 'refs/tags/v')
     needs: [linux, android]
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           path: dist
           merge-multiple: true
-      - uses: softprops/action-gh-release@v2
+      - uses: softprops/action-gh-release@v3
         with:
           files: dist/*
           generate_release_notes: true
