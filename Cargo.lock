@@ -252,7 +252,7 @@ dependencies = [
 
 [[package]]
 name = "asteroid_rush"
-version = "0.5.3"
+version = "0.5.4"
 dependencies = [
  "bevy",
  "jni 0.21.1",
