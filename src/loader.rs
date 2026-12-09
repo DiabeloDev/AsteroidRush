@@ -24,6 +24,7 @@ pub(crate) struct GameAssets {
     pub(crate) power: Handle<AudioSource>,
     pub(crate) shield_break: Handle<AudioSource>,
     pub(crate) warning: Handle<AudioSource>,
+    pub(crate) shatter: Handle<AudioSource>,
     pub(crate) music: Handle<AudioSource>,
 }
 
@@ -48,6 +49,7 @@ impl GameAssets {
             Sound::PowerUp => &self.power,
             Sound::ShieldBreak => &self.shield_break,
             Sound::Warning => &self.warning,
+            Sound::Shatter => &self.shatter,
         }
     }
 }
@@ -93,6 +95,7 @@ pub(crate) fn load_assets(app: &mut App) -> GameAssets {
         power: audio.add(make_sfx(400.0, 1300.0, 0.3, 0.3, 0.0)),
         shield_break: audio.add(make_sfx(600.0, 120.0, 0.3, 0.4, 0.4)),
         warning: audio.add(make_sfx(880.0, 880.0, 0.09, 0.2, 0.0)),
+        shatter: audio.add(make_sfx(260.0, 50.0, 0.32, 0.5, 0.85)),
         music: audio.add(make_music()),
     }
 }

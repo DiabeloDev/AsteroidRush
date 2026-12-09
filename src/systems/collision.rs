@@ -43,8 +43,8 @@ pub(crate) fn check_collision(
                     Vec2::new(0.0, -rock.speed * 0.4),
                 );
                 feedback.shake(SMASH_SHAKE);
-                feedback.play(Sound::ShieldBreak);
-                feedback.vibrate(balance.effects.vibrate_near_ms);
+                feedback.play(Sound::Shatter);
+                feedback.vibrate(balance.effects.vibrate_shatter_ms);
                 feedback.popup(format!("+{points}"), pos, COL_SMASH);
                 feedback.burst(pos, COL_SMASH, BURST_SHIELD_BREAK);
                 continue;
@@ -52,8 +52,8 @@ pub(crate) fn check_collision(
             if power.invuln > 0.0 {
                 continue;
             }
-            if power.shield {
-                power.shield = false;
+            if power.shield > 0 {
+                power.shield -= 1;
                 power.invuln = balance.pickups.shield_invuln_secs;
                 feedback.commands.entity(entity).despawn();
                 feedback.shatter(
@@ -65,7 +65,8 @@ pub(crate) fn check_collision(
                 );
                 feedback.shake(SHIELD_BREAK_SHAKE);
                 feedback.play(Sound::ShieldBreak);
-                feedback.vibrate(balance.effects.vibrate_near_ms * 2);
+                feedback.play(Sound::Shatter);
+                feedback.vibrate(balance.effects.vibrate_shatter_ms * 2);
                 feedback.burst(pos, COL_NEAR, BURST_SHIELD_BREAK);
                 feedback.wave(ship, COL_SHIELD, SHIELD_BREAK_WAVE_SCALE, PICKUP_WAVE_LIFE);
                 continue;

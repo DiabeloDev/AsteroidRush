@@ -41,7 +41,7 @@ pub(crate) struct HitStop(pub(crate) Option<Timer>);
 
 #[derive(Resource, Default)]
 pub(crate) struct PowerUps {
-    pub(crate) shield: bool,
+    pub(crate) shield: u32,
     pub(crate) slow: f32,
     pub(crate) magnet: f32,
     pub(crate) smash: f32,

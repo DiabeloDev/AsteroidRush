@@ -4,7 +4,7 @@ use bevy::text::FontSize;
 
 use crate::components::{
     BestText, ComboText, EffectBar, EffectIcon, EffectImage, PauseButton, PickupKind, ScorePop,
-    ScoreText,
+    ScoreText, ShieldCount,
 };
 use crate::config::{
     COL_GOLD, COL_MAGNET, COL_PANEL_SOFT, COL_SHIELD, COL_SLOW, COL_SMASH, COL_TEXT,
@@ -182,7 +182,22 @@ fn spawn_effect_icons(commands: &mut Commands, assets: &GameAssets) {
                         },
                         ImageNode::new(assets.pickup_image(kind).clone()),
                         EffectImage(kind),
-                    ));
+                    ))
+                    .with_children(|image| {
+                        if kind == PickupKind::Shield {
+                            image.spawn((
+                                Node {
+                                    position_type: PositionType::Absolute,
+                                    right: Val::Px(-2.0),
+                                    bottom: Val::Px(-4.0),
+                                    ..default()
+                                },
+                                text(&assets.font, "", 3.6, COL_TEXT),
+                                shadow(),
+                                ShieldCount,
+                            ));
+                        }
+                    });
                     icon.spawn((
                         Node {
                             width: Val::Percent(100.0),
@@ -236,9 +251,10 @@ pub(crate) fn update_effects(
     mut bars: Query<(&EffectBar, &mut Node), Without<EffectIcon>>,
     mut images: Query<(&EffectImage, &mut ImageNode)>,
     mut combo: Query<(&mut Text, &mut TextColor), With<ComboText>>,
+    mut count: Query<&mut Text, (With<ShieldCount>, Without<ComboText>)>,
 ) {
     let remaining = |kind: PickupKind| match kind {
-        PickupKind::Shield => power.shield as i32 as f32,
+        PickupKind::Shield => power.shield as f32 / balance.pickups.shield_max.max(1) as f32,
         PickupKind::Slow => power.slow / balance.pickups.slow_secs.max(0.01),
         PickupKind::Magnet => power.magnet / balance.pickups.magnet_secs.max(0.01),
         PickupKind::Smash => power.smash / balance.pickups.smash_secs.max(0.01),
@@ -272,6 +288,14 @@ pub(crate) fn update_effects(
     for (bar, node) in &mut bars {
         let width = Val::Percent(remaining(bar.0).clamp(0.0, 1.0) * 100.0);
         node.map_unchanged(|node| &mut node.width).set_if_neq(width);
+    }
+    if let Ok(mut text) = count.single_mut() {
+        let label = if power.shield > 1 {
+            format!("x{}", power.shield)
+        } else {
+            String::new()
+        };
+        text.set_if_neq(Text::new(label));
     }
     if let Ok((mut text, mut color)) = combo.single_mut() {
         let multiplier = power.multiplier(balance.combo.max_multiplier);

@@ -52,6 +52,7 @@ pub(crate) struct EffectsBalance {
     pub(crate) vibrate_hit_ms: u32,
     pub(crate) vibrate_near_ms: u32,
     pub(crate) vibrate_pickup_ms: u32,
+    pub(crate) vibrate_shatter_ms: u32,
 }
 
 #[derive(Deserialize, Clone, Debug)]
@@ -76,6 +77,7 @@ pub(crate) struct PickupsBalance {
     pub(crate) magnet_radius: f32,
     pub(crate) magnet_pull: f32,
     pub(crate) shield_invuln_secs: f32,
+    pub(crate) shield_max: u32,
 }
 
 #[derive(Deserialize, Clone, Debug)]

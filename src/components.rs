@@ -160,6 +160,9 @@ pub(crate) struct EffectBar(pub(crate) PickupKind);
 pub(crate) struct EffectImage(pub(crate) PickupKind);
 
 #[derive(Component)]
+pub(crate) struct ShieldCount;
+
+#[derive(Component)]
 pub(crate) struct MusicTrack;
 
 #[derive(Component)]

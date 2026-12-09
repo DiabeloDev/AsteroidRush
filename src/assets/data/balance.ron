@@ -34,6 +34,7 @@
         vibrate_hit_ms: 120,
         vibrate_near_ms: 20,
         vibrate_pickup_ms: 25,
+        vibrate_shatter_ms: 45,
     ),
     pickups: (
         spawn_min: 3.0,
@@ -56,6 +57,7 @@
         magnet_radius: 260.0,
         magnet_pull: 700.0,
         shield_invuln_secs: 0.6,
+        shield_max: 3,
     ),
     combo: (
         window_secs: 3.0,

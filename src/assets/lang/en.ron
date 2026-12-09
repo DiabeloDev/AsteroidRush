@@ -25,7 +25,7 @@
     guide_close: "CLOSE",
     guide_controls: "DRAG TO STEER\nDODGE THE ROCKS",
     guide_star: "STAR\nBONUS POINTS",
-    guide_shield: "SHIELD\nSURVIVE ONE HIT",
+    guide_shield: "SHIELD\nBLOCKS A HIT, STACKS TO 3",
     guide_slow: "SLOW\nSLOWS THE ROCKS",
     guide_magnet: "MAGNET\nPULLS IN STARS",
     guide_smash: "SMASH\nRUSH AND BREAK ROCKS",

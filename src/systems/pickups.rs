@@ -139,7 +139,7 @@ pub(crate) fn collect_pickups(
                 feedback.burst(pos, color, BURST_STAR);
             }
             PickupKind::Shield => {
-                power.shield = true;
+                power.shield = (power.shield + 1).min(cfg.shield_max.max(1));
                 feedback.play(Sound::PowerUp);
                 feedback.burst(pos, color, BURST_POWER_UP);
                 feedback.wave(ship, color, PICKUP_WAVE_SCALE, PICKUP_WAVE_LIFE);
@@ -192,14 +192,16 @@ pub(crate) fn sync_shield(
     } else {
         Color::WHITE
     };
-    if !power.shield {
+    if power.shield == 0 {
         for (entity, _) in &rings {
             commands.entity(entity).despawn();
         }
         return;
     }
     if let Ok((_, mut transform)) = rings.single_mut() {
-        transform.scale = Vec3::splat(1.0 + (time.elapsed_secs() * 6.0).sin() * SHIELD_RING_PULSE);
+        let stack = 1.0 + 0.12 * (power.shield.saturating_sub(1)) as f32;
+        transform.scale =
+            Vec3::splat(stack * (1.0 + (time.elapsed_secs() * 6.0).sin() * SHIELD_RING_PULSE));
     } else {
         commands.entity(player_entity).with_child((
             Sprite {
