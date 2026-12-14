@@ -1,7 +1,10 @@
 use bevy::prelude::*;
 
 use crate::components::{GuideButton, GuideClose, GuideOverlay, PickupKind};
-use crate::config::{COL_BG, COL_GOLD, COL_GREEN, COL_TEXT};
+use crate::config::{
+    BUTTON_HEIGHT_SMALL, BUTTON_WIDTH, COL_BG, COL_GOLD, COL_GREEN, COL_TEXT, FONT_BUTTON,
+    FONT_PANEL_TITLE,
+};
 use crate::data::Strings;
 use crate::input::Pointer;
 use crate::loader::GameAssets;
@@ -30,7 +33,12 @@ pub(super) fn spawn_guide(commands: &mut Commands, assets: &GameAssets, strings:
         .with_children(|root| {
             root.spawn(card()).with_children(|panel| {
                 panel.spawn((
-                    text(&assets.font, strings.guide_title.clone(), 6.5, COL_TEXT),
+                    text(
+                        &assets.font,
+                        strings.guide_title.clone(),
+                        FONT_PANEL_TITLE,
+                        COL_TEXT,
+                    ),
                     shadow(),
                 ));
                 panel.spawn(text(
@@ -69,8 +77,16 @@ pub(super) fn spawn_guide(commands: &mut Commands, assets: &GameAssets, strings:
                         });
                 }
                 panel
-                    .spawn((button(58.0, 12.0, COL_GREEN), GuideClose))
-                    .with_child(text(&assets.font, strings.guide_close.clone(), 4.5, COL_BG));
+                    .spawn((
+                        button(BUTTON_WIDTH, BUTTON_HEIGHT_SMALL, COL_GREEN),
+                        GuideClose,
+                    ))
+                    .with_child(text(
+                        &assets.font,
+                        strings.guide_close.clone(),
+                        FONT_BUTTON,
+                        COL_BG,
+                    ));
             });
         });
 }

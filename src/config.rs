@@ -94,3 +94,13 @@ pub(crate) const ROCK_DUST_COLORS: [Color; 3] = [
 ];
 pub(crate) const POWER_WARN_SECS: f32 = 2.0;
 pub(crate) const POWER_WARN_BLINK_HZ: f32 = 1.0;
+
+pub(crate) const BUTTON_WIDTH: f32 = 58.0;
+pub(crate) const BUTTON_WIDTH_HALF: f32 = 29.0;
+pub(crate) const PANEL_BUTTON_WIDTH: f32 = 62.0;
+pub(crate) const BUTTON_HEIGHT_LARGE: f32 = 16.0;
+pub(crate) const BUTTON_HEIGHT: f32 = 14.0;
+pub(crate) const BUTTON_HEIGHT_SMALL: f32 = 12.0;
+pub(crate) const FONT_PANEL_TITLE: f32 = 6.5;
+pub(crate) const FONT_BUTTON_LARGE: f32 = 5.5;
+pub(crate) const FONT_BUTTON: f32 = 4.5;

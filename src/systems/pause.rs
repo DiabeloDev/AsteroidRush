@@ -5,7 +5,10 @@ use bevy::window::{AppLifecycle, WindowFocused};
 
 use crate::clock::Clock;
 use crate::components::{ExitButton, MusicTrack, PauseButton, PauseOverlay, ResumeButton};
-use crate::config::{COL_BG, COL_GREEN, COL_PANEL_SOFT, COL_TEXT};
+use crate::config::{
+    BUTTON_HEIGHT, BUTTON_HEIGHT_SMALL, COL_BG, COL_GREEN, COL_PANEL_SOFT, COL_TEXT, FONT_BUTTON,
+    FONT_BUTTON_LARGE, PANEL_BUTTON_WIDTH,
+};
 use crate::data::Strings;
 use crate::input::Pointer;
 use crate::loader::GameAssets;
@@ -69,12 +72,28 @@ impl PauseControl<'_, '_> {
                         shadow(),
                     ));
                     panel
-                        .spawn((button(62.0, 14.0, COL_GREEN), ResumeButton))
-                        .with_child(text(&assets.font, strings.resume.clone(), 5.5, COL_BG));
+                        .spawn((
+                            button(PANEL_BUTTON_WIDTH, BUTTON_HEIGHT, COL_GREEN),
+                            ResumeButton,
+                        ))
+                        .with_child(text(
+                            &assets.font,
+                            strings.resume.clone(),
+                            FONT_BUTTON_LARGE,
+                            COL_BG,
+                        ));
                     spawn_toggles(panel, assets, strings, settings);
                     panel
-                        .spawn((button(62.0, 12.0, COL_PANEL_SOFT), ExitButton))
-                        .with_child(text(&assets.font, strings.menu.clone(), 4.5, COL_TEXT));
+                        .spawn((
+                            button(PANEL_BUTTON_WIDTH, BUTTON_HEIGHT_SMALL, COL_PANEL_SOFT),
+                            ExitButton,
+                        ))
+                        .with_child(text(
+                            &assets.font,
+                            strings.menu.clone(),
+                            FONT_BUTTON,
+                            COL_TEXT,
+                        ));
                 });
             });
     }

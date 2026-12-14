@@ -5,7 +5,7 @@ use crate::audio::Sound;
 use crate::components::{
     Blink, CountUp, ExitButton, Fragment, Hit, NewBestEmitter, Particle, Rock, SlideIn, UiSpark,
 };
-use crate::config::{COL_BG, COL_GOLD, COL_GREEN, COL_PANEL_SOFT, COL_RED, COL_TEXT};
+use crate::config::{COL_BG, COL_GOLD, COL_GREEN, COL_PANEL_SOFT, COL_RED, COL_TEXT, FONT_BUTTON};
 use crate::data::{Balance, Strings};
 use crate::input::Pointer;
 use crate::loader::GameAssets;
@@ -130,7 +130,12 @@ fn game_over(
                     BackgroundColor(COL_GREEN),
                 ))
                 .with_children(|b| {
-                    b.spawn(text(&assets.font, strings.play_again.clone(), 4.5, COL_BG));
+                    b.spawn(text(
+                        &assets.font,
+                        strings.play_again.clone(),
+                        FONT_BUTTON,
+                        COL_BG,
+                    ));
                 });
                 c.spawn((
                     button_with(

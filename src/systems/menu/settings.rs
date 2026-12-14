@@ -2,7 +2,10 @@ use bevy::prelude::*;
 
 use super::MenuText;
 use crate::components::{LanguageButton, SettingsButton, SettingsClose, SettingsOverlay};
-use crate::config::{COL_BG, COL_GREEN, COL_PANEL_SOFT, COL_TEXT};
+use crate::config::{
+    BUTTON_HEIGHT, BUTTON_HEIGHT_SMALL, BUTTON_WIDTH, COL_BG, COL_GREEN, COL_PANEL_SOFT, COL_TEXT,
+    FONT_BUTTON, FONT_PANEL_TITLE,
+};
 use crate::data::{Strings, load_strings};
 use crate::input::Pointer;
 use crate::loader::GameAssets;
@@ -41,12 +44,20 @@ pub(super) fn spawn_settings(
         .with_children(|root| {
             root.spawn(card()).with_children(|panel| {
                 panel.spawn((
-                    text(&assets.font, strings.settings_title.clone(), 6.5, COL_TEXT),
+                    text(
+                        &assets.font,
+                        strings.settings_title.clone(),
+                        FONT_PANEL_TITLE,
+                        COL_TEXT,
+                    ),
                     shadow(),
                 ));
                 spawn_toggles(panel, assets, strings, settings);
                 panel
-                    .spawn((button(58.0, 14.0, COL_PANEL_SOFT), LanguageButton))
+                    .spawn((
+                        button(BUTTON_WIDTH, BUTTON_HEIGHT, COL_PANEL_SOFT),
+                        LanguageButton,
+                    ))
                     .with_child(text(
                         &assets.font,
                         format!(
@@ -58,8 +69,16 @@ pub(super) fn spawn_settings(
                         COL_GREEN,
                     ));
                 panel
-                    .spawn((button(58.0, 12.0, COL_GREEN), SettingsClose))
-                    .with_child(text(&assets.font, strings.guide_close.clone(), 4.5, COL_BG));
+                    .spawn((
+                        button(BUTTON_WIDTH, BUTTON_HEIGHT_SMALL, COL_GREEN),
+                        SettingsClose,
+                    ))
+                    .with_child(text(
+                        &assets.font,
+                        strings.guide_close.clone(),
+                        FONT_BUTTON,
+                        COL_BG,
+                    ));
             });
         });
 }

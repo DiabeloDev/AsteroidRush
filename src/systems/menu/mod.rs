@@ -16,7 +16,9 @@ use crate::components::{
     PlayButton, Pulse, SettingsButton, SettingsOverlay,
 };
 use crate::config::{
-    COL_BG, COL_FLAME_A, COL_FLAME_B, COL_GOLD, COL_GREEN, COL_PANEL_SOFT, COL_TEXT, WORLD_W,
+    BUTTON_HEIGHT, BUTTON_HEIGHT_LARGE, BUTTON_HEIGHT_SMALL, BUTTON_WIDTH, BUTTON_WIDTH_HALF,
+    COL_BG, COL_FLAME_A, COL_FLAME_B, COL_GOLD, COL_GREEN, COL_PANEL_SOFT, COL_TEXT,
+    FONT_BUTTON_LARGE, WORLD_W,
 };
 use crate::data::Strings;
 use crate::input::{Pointer, tap_outside_ui};
@@ -162,7 +164,10 @@ fn spawn_menu(
                 ..default()
             });
             column
-                .spawn((button(58.0, 16.0, COL_GREEN), PlayButton))
+                .spawn((
+                    button(BUTTON_WIDTH, BUTTON_HEIGHT_LARGE, COL_GREEN),
+                    PlayButton,
+                ))
                 .with_child((
                     text(&assets.font, strings.play.clone(), 7.0, COL_BG),
                     Blink,
@@ -181,8 +186,16 @@ fn spawn_menu(
                 })
                 .with_children(|row| {
                     let (label, color) = mode_label(&strings, settings.mode);
-                    row.spawn((button(12.0, 12.0, COL_PANEL_SOFT), ModeArrow(-1)))
-                        .with_child(text(&assets.font, "<", 5.5, COL_TEXT));
+                    row.spawn((
+                        button(BUTTON_HEIGHT_SMALL, BUTTON_HEIGHT_SMALL, COL_PANEL_SOFT),
+                        ModeArrow(-1),
+                    ))
+                    .with_child(text(
+                        &assets.font,
+                        "<",
+                        FONT_BUTTON_LARGE,
+                        COL_TEXT,
+                    ));
                     row.spawn(Node {
                         width: Val::Vw(30.0),
                         justify_content: JustifyContent::Center,
@@ -193,8 +206,16 @@ fn spawn_menu(
                         shadow(),
                         ModeLabel,
                     ));
-                    row.spawn((button(12.0, 12.0, COL_PANEL_SOFT), ModeArrow(1)))
-                        .with_child(text(&assets.font, ">", 5.5, COL_TEXT));
+                    row.spawn((
+                        button(BUTTON_HEIGHT_SMALL, BUTTON_HEIGHT_SMALL, COL_PANEL_SOFT),
+                        ModeArrow(1),
+                    ))
+                    .with_child(text(
+                        &assets.font,
+                        ">",
+                        FONT_BUTTON_LARGE,
+                        COL_TEXT,
+                    ));
                 });
             column.spawn(Node {
                 height: Val::Percent(2.0),
@@ -207,10 +228,26 @@ fn spawn_menu(
                     ..default()
                 })
                 .with_children(|row| {
-                    row.spawn((button(29.0, 14.0, COL_PANEL_SOFT), SettingsButton))
-                        .with_child(text(&assets.font, strings.settings.clone(), 2.6, COL_TEXT));
-                    row.spawn((button(29.0, 14.0, COL_PANEL_SOFT), GuideButton))
-                        .with_child(text(&assets.font, strings.guide.clone(), 2.8, COL_TEXT));
+                    row.spawn((
+                        button(BUTTON_WIDTH_HALF, BUTTON_HEIGHT, COL_PANEL_SOFT),
+                        SettingsButton,
+                    ))
+                    .with_child(text(
+                        &assets.font,
+                        strings.settings.clone(),
+                        2.6,
+                        COL_TEXT,
+                    ));
+                    row.spawn((
+                        button(BUTTON_WIDTH_HALF, BUTTON_HEIGHT, COL_PANEL_SOFT),
+                        GuideButton,
+                    ))
+                    .with_child(text(
+                        &assets.font,
+                        strings.guide.clone(),
+                        2.8,
+                        COL_TEXT,
+                    ));
                 });
         });
 }
