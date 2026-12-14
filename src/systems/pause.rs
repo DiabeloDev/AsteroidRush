@@ -4,14 +4,15 @@ use bevy::prelude::*;
 use bevy::window::{AppLifecycle, WindowFocused};
 
 use crate::clock::Clock;
-use crate::components::{MusicTrack, PauseButton, PauseOverlay, ResumeButton};
-use crate::config::{COL_BG, COL_GREEN, COL_TEXT};
+use crate::components::{ExitButton, MusicTrack, PauseButton, PauseOverlay, ResumeButton};
+use crate::config::{COL_BG, COL_GREEN, COL_PANEL_SOFT, COL_TEXT};
 use crate::data::Strings;
 use crate::input::Pointer;
 use crate::loader::GameAssets;
-use crate::resources::Paused;
+use crate::resources::{Game, Paused};
 use crate::settings::Settings;
 use crate::state::AppState;
+use crate::storage::save_best;
 use crate::systems::toggles::spawn_toggles;
 use crate::ui::{button, card, fullscreen_column, shadow, text};
 
@@ -21,7 +22,8 @@ impl Plugin for PausePlugin {
     fn build(&self, app: &mut App) {
         app.add_systems(
             Update,
-            (pause_input, auto_pause, resume_button).run_if(in_state(AppState::Playing)),
+            (pause_input, auto_pause, resume_button, exit_button)
+                .run_if(in_state(AppState::Playing)),
         )
         .add_systems(Update, sync_music)
         .add_systems(OnExit(AppState::Playing), clear_pause);
@@ -70,6 +72,9 @@ impl PauseControl<'_, '_> {
                         .spawn((button(62.0, 14.0, COL_GREEN), ResumeButton))
                         .with_child(text(&assets.font, strings.resume.clone(), 5.5, COL_BG));
                     spawn_toggles(panel, assets, strings, settings);
+                    panel
+                        .spawn((button(62.0, 12.0, COL_PANEL_SOFT), ExitButton))
+                        .with_child(text(&assets.font, strings.menu.clone(), 4.5, COL_TEXT));
                 });
             });
     }
@@ -103,6 +108,21 @@ fn resume_button(
 ) {
     if control.clock.is_paused() && button.iter().any(|i| *i == Interaction::Pressed) {
         control.resume();
+    }
+}
+
+fn exit_button(
+    control: PauseControl,
+    button: Query<&Interaction, (With<ExitButton>, Changed<Interaction>)>,
+    mut game: ResMut<Game>,
+    mut next: ResMut<NextState<AppState>>,
+) {
+    if control.clock.is_paused() && button.iter().any(|i| *i == Interaction::Pressed) {
+        if game.score > game.best {
+            game.best = game.score;
+            save_best(game.best);
+        }
+        next.set(AppState::Menu);
     }
 }
 

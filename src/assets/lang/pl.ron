@@ -1,6 +1,7 @@
 (
     title: "ASTEROID\nRUSH",
     play: "GRAJ",
+    menu: "MENU",
     best: "REKORD: ",
     hud_best: "REK ",
     score: "WYNIK: ",

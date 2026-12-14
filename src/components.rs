@@ -194,3 +194,6 @@ pub(crate) struct UiButton {
 
 #[derive(Component)]
 pub(crate) struct PlayButton;
+
+#[derive(Component)]
+pub(crate) struct ExitButton;

@@ -1,6 +1,7 @@
 (
     title: "ASTEROID\nRUSH",
     play: "PLAY",
+    menu: "MENU",
     best: "BEST: ",
     hud_best: "BEST ",
     score: "SCORE: ",

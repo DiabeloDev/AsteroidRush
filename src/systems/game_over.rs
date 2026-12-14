@@ -3,16 +3,16 @@ use bevy::prelude::*;
 
 use crate::audio::Sound;
 use crate::components::{
-    Blink, CountUp, Fragment, Hit, NewBestEmitter, Particle, Rock, SlideIn, UiSpark,
+    Blink, CountUp, ExitButton, Fragment, Hit, NewBestEmitter, Particle, Rock, SlideIn, UiSpark,
 };
-use crate::config::{COL_BG, COL_GOLD, COL_GREEN, COL_RED, COL_TEXT};
+use crate::config::{COL_BG, COL_GOLD, COL_GREEN, COL_PANEL_SOFT, COL_RED, COL_TEXT};
 use crate::data::{Balance, Strings};
 use crate::input::Pointer;
 use crate::loader::GameAssets;
 use crate::resources::{Game, ReplayDelay, Rng};
 use crate::state::AppState;
 use crate::systems::feedback::Feedback;
-use crate::ui::{fullscreen_column, text};
+use crate::ui::{button_node, button_with, fullscreen_column, text};
 
 pub(crate) struct GameOverPlugin;
 
@@ -24,7 +24,8 @@ impl Plugin for GameOverPlugin {
                 (game_over_input, count_up, emit_sparks, move_sparks)
                     .run_if(in_state(AppState::GameOver)),
             )
-            .add_systems(OnExit(AppState::GameOver), cleanup_round);
+            .add_systems(OnExit(AppState::GameOver), cleanup_round)
+            .add_systems(OnEnter(AppState::Menu), cleanup_round);
     }
 }
 
@@ -131,6 +132,23 @@ fn game_over(
                 .with_children(|b| {
                     b.spawn(text(&assets.font, strings.play_again.clone(), 4.5, COL_BG));
                 });
+                c.spawn((
+                    button_with(
+                        Node {
+                            flex_shrink: 0.0,
+                            margin: UiRect::top(Val::Vw(3.0)),
+                            ..button_node(50.0, 11.0)
+                        },
+                        COL_PANEL_SOFT,
+                    ),
+                    ExitButton,
+                ))
+                .with_child(text(
+                    &assets.font,
+                    strings.menu.clone(),
+                    4.0,
+                    COL_TEXT,
+                ));
             });
         });
 }
@@ -139,10 +157,17 @@ fn game_over_input(
     time: Res<Time>,
     mut delay: ResMut<ReplayDelay>,
     pointer: Pointer,
+    buttons: Query<&Interaction, With<Button>>,
+    exit: Query<&Interaction, With<ExitButton>>,
     mut next: ResMut<NextState<AppState>>,
 ) {
     delay.0.tick(time.delta());
-    if delay.0.is_finished() && pointer.just_pressed() {
+    if !delay.0.is_finished() {
+        return;
+    }
+    if exit.iter().any(|i| *i == Interaction::Pressed) {
+        next.set(AppState::Menu);
+    } else if pointer.just_pressed() && buttons.iter().all(|i| *i == Interaction::None) {
         next.set(AppState::Playing);
     }
 }
