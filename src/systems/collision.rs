@@ -9,6 +9,7 @@ use crate::config::{
 };
 use crate::data::Balance;
 use crate::resources::{Game, PowerUps};
+use crate::settings::Settings;
 use crate::storage::save_best;
 use crate::systems::feedback::Feedback;
 
@@ -18,6 +19,7 @@ pub(crate) fn check_collision(
     balance: Res<Balance>,
     mut power: ResMut<PowerUps>,
     mut game: ResMut<Game>,
+    settings: Res<Settings>,
     player: Single<&Transform, With<Player>>,
     mut rocks: Query<(Entity, &Transform, &Sprite, &mut Rock)>,
 ) {
@@ -30,9 +32,12 @@ pub(crate) fn check_collision(
         let dist = pos.distance(ship);
         let reach = rock.radius + balance.player.radius;
         if dist < reach {
-            if power.smash > 0.0 {
-                let points =
-                    balance.pickups.smash_points * power.multiplier(balance.combo.max_multiplier);
+            if settings.chill() || power.smash > 0.0 {
+                let points = if settings.chill() {
+                    0
+                } else {
+                    balance.pickups.smash_points * power.multiplier(balance.combo.max_multiplier)
+                };
                 game.score += points;
                 feedback.commands.entity(entity).despawn();
                 feedback.shatter(
@@ -45,7 +50,9 @@ pub(crate) fn check_collision(
                 feedback.shake(SMASH_SHAKE);
                 feedback.play(Sound::Shatter);
                 feedback.vibrate(balance.effects.vibrate_shatter_ms);
-                feedback.popup(format!("+{points}"), pos, COL_SMASH);
+                if !settings.chill() {
+                    feedback.popup(format!("+{points}"), pos, COL_SMASH);
+                }
                 feedback.burst(pos, COL_SMASH, BURST_SHIELD_BREAK);
                 continue;
             }
@@ -83,7 +90,7 @@ pub(crate) fn check_collision(
             return;
         }
         rock.min_dist = rock.min_dist.min(dist);
-        if rock.passed || pos.y >= ship.y {
+        if settings.chill() || rock.passed || pos.y >= ship.y {
             continue;
         }
         rock.passed = true;

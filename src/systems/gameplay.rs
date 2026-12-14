@@ -112,9 +112,12 @@ fn advance_clock(
     balance: Res<Balance>,
     mut power: ResMut<PowerUps>,
     mut game: ResMut<Game>,
+    settings: Res<Settings>,
 ) {
     let dt = time.delta_secs();
-    game.elapsed += dt;
+    if !settings.chill() {
+        game.elapsed += dt;
+    }
     power.slow = (power.slow - dt).max(0.0);
     power.magnet = (power.magnet - dt).max(0.0);
     power.smash = (power.smash - dt).max(0.0);

@@ -1,6 +1,8 @@
 (
     title: "ASTEROID\nRUSH",
     play: "GRAJ",
+    mode_normal: "NORMALNY",
+    chill: "CHILL",
     menu: "MENU",
     best: "REKORD: ",
     hud_best: "REK ",

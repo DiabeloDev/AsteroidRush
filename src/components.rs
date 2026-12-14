@@ -196,4 +196,10 @@ pub(crate) struct UiButton {
 pub(crate) struct PlayButton;
 
 #[derive(Component)]
+pub(crate) struct ModeArrow(pub(crate) i8);
+
+#[derive(Component)]
+pub(crate) struct ModeLabel;
+
+#[derive(Component)]
 pub(crate) struct ExitButton;

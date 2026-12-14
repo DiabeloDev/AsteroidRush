@@ -3,17 +3,19 @@ use bevy::prelude::*;
 
 use crate::audio::Sound;
 use crate::components::{
-    Blink, GuideButton, GuideClose, GuideOverlay, LanguageButton, MenuDrift, MenuShip, Particle,
-    PickupKind, PlayButton, Pulse, SettingsButton, SettingsClose, SettingsOverlay,
+    Blink, GuideButton, GuideClose, GuideOverlay, LanguageButton, MenuDrift, MenuShip, ModeArrow,
+    ModeLabel, Particle, PickupKind, PlayButton, Pulse, SettingsButton, SettingsClose,
+    SettingsOverlay,
 };
 use crate::config::{
-    COL_BG, COL_FLAME_A, COL_FLAME_B, COL_GOLD, COL_GREEN, COL_PANEL_SOFT, COL_TEXT, WORLD_W,
+    COL_BG, COL_FLAME_A, COL_FLAME_B, COL_GOLD, COL_GREEN, COL_PANEL_SOFT, COL_SLOW, COL_TEXT,
+    WORLD_W,
 };
 use crate::data::{Strings, load_strings};
 use crate::input::{Pointer, tap_outside_ui};
 use crate::loader::GameAssets;
 use crate::resources::{Arena, Game, ReopenSettings, Rng};
-use crate::settings::{Language, Settings};
+use crate::settings::{Language, Mode, Settings};
 use crate::state::AppState;
 use crate::storage::save_settings;
 use crate::systems::feedback::Feedback;
@@ -44,6 +46,7 @@ impl Plugin for MenuPlugin {
                     guide_input,
                     settings_input,
                     language_input,
+                    mode_input,
                     bob_menu_ship,
                     menu_flame,
                     drift_rocks,
@@ -154,6 +157,30 @@ fn spawn_menu(
                         amount: 0.06,
                     },
                 ));
+            column
+                .spawn(Node {
+                    flex_direction: FlexDirection::Row,
+                    align_items: AlignItems::Center,
+                    column_gap: Val::Vw(2.0),
+                    ..default()
+                })
+                .with_children(|row| {
+                    let (label, color) = mode_label(&strings, settings.mode);
+                    row.spawn((button(12.0, 12.0, COL_PANEL_SOFT), ModeArrow(-1)))
+                        .with_child(text(&assets.font, "<", 5.5, COL_TEXT));
+                    row.spawn(Node {
+                        width: Val::Vw(30.0),
+                        justify_content: JustifyContent::Center,
+                        ..default()
+                    })
+                    .with_child((
+                        text(&assets.font, label, 3.5, color),
+                        shadow(),
+                        ModeLabel,
+                    ));
+                    row.spawn((button(12.0, 12.0, COL_PANEL_SOFT), ModeArrow(1)))
+                        .with_child(text(&assets.font, ">", 5.5, COL_TEXT));
+                });
             column.spawn(Node {
                 height: Val::Percent(2.0),
                 ..default()
@@ -428,5 +455,48 @@ fn menu_input(
     if play_pressed || tap_outside_ui(&mut pending, pointer.just_pressed(), &buttons) {
         feedback.play(Sound::Start);
         next.set(AppState::Playing);
+    }
+}
+
+fn mode_label(strings: &Strings, mode: Mode) -> (String, Color) {
+    match mode {
+        Mode::Normal => (strings.mode_normal.clone(), COL_GREEN),
+        Mode::Chill => (strings.chill.clone(), COL_SLOW),
+    }
+}
+
+fn mode_input(
+    mut commands: Commands,
+    assets: Res<GameAssets>,
+    mut settings: ResMut<Settings>,
+    strings: Res<Strings>,
+    arrows: Query<(&Interaction, &ModeArrow), Changed<Interaction>>,
+    mut label: Query<(&mut Text, &mut TextColor), With<ModeLabel>>,
+) {
+    let mut mode = settings.mode;
+    for (interaction, arrow) in &arrows {
+        if *interaction == Interaction::Pressed {
+            mode = if arrow.0 < 0 {
+                mode.prev()
+            } else {
+                mode.next()
+            };
+        }
+    }
+    if mode == settings.mode {
+        return;
+    }
+    settings.mode = mode;
+    save_settings(&settings);
+    if settings.sfx {
+        commands.spawn((
+            AudioPlayer(assets.sound(Sound::Dodge).clone()),
+            PlaybackSettings::DESPAWN,
+        ));
+    }
+    if let Ok((mut text, mut color)) = label.single_mut() {
+        let (name, tint) = mode_label(&strings, mode);
+        text.0 = name;
+        color.0 = tint;
     }
 }

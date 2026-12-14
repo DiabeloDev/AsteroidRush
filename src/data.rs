@@ -91,6 +91,8 @@ pub(crate) struct ComboBalance {
 pub(crate) struct Strings {
     pub(crate) title: String,
     pub(crate) play: String,
+    pub(crate) mode_normal: String,
+    pub(crate) chill: String,
     pub(crate) menu: String,
     pub(crate) best: String,
     pub(crate) hud_best: String,

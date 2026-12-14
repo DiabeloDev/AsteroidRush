@@ -14,6 +14,7 @@ use crate::config::{
 use crate::data::{Balance, Strings};
 use crate::loader::GameAssets;
 use crate::resources::{Game, PowerUps};
+use crate::settings::Settings;
 use crate::state::AppState;
 use crate::ui::{button_node, button_with, shadow, text};
 
@@ -41,8 +42,9 @@ pub(crate) fn spawn_hud(
     assets: Res<GameAssets>,
     strings: Res<Strings>,
     game: Res<Game>,
+    settings: Res<Settings>,
 ) {
-    spawn_top_bar(&mut commands, &assets, &strings, &game);
+    spawn_top_bar(&mut commands, &assets, &strings, &game, settings.chill());
     spawn_combo_text(&mut commands, &assets);
     spawn_effect_icons(&mut commands, &assets);
 }
@@ -65,7 +67,13 @@ fn hud_chip(min_width_vw: f32, align: JustifySelf) -> impl Bundle {
     )
 }
 
-fn spawn_top_bar(commands: &mut Commands, assets: &GameAssets, strings: &Strings, game: &Game) {
+fn spawn_top_bar(
+    commands: &mut Commands,
+    assets: &GameAssets,
+    strings: &Strings,
+    game: &Game,
+    chill: bool,
+) {
     let pause_node = Node {
         column_gap: Val::Vw(1.4),
         ..button_node(TOP_BAR_HEIGHT, TOP_BAR_HEIGHT)
@@ -90,7 +98,12 @@ fn spawn_top_bar(commands: &mut Commands, assets: &GameAssets, strings: &Strings
         ))
         .with_children(|row| {
             row.spawn(hud_chip(16.0, JustifySelf::Start)).with_child((
-                text(&assets.font, "0", 7.0, COL_TEXT),
+                text(
+                    &assets.font,
+                    if chill { strings.chill.as_str() } else { "0" },
+                    if chill { 5.0 } else { 7.0 },
+                    COL_TEXT,
+                ),
                 shadow(),
                 ScoreText,
                 ScorePop::default(),
@@ -110,15 +123,17 @@ fn spawn_top_bar(commands: &mut Commands, assets: &GameAssets, strings: &Strings
                         ));
                     }
                 });
-            row.spawn(hud_chip(0.0, JustifySelf::End)).with_child((
-                text(
-                    &assets.font,
-                    format!("{}{}", strings.hud_best, game.best),
-                    3.8,
-                    COL_GOLD,
-                ),
-                BestText,
-            ));
+            if !chill {
+                row.spawn(hud_chip(0.0, JustifySelf::End)).with_child((
+                    text(
+                        &assets.font,
+                        format!("{}{}", strings.hud_best, game.best),
+                        3.8,
+                        COL_GOLD,
+                    ),
+                    BestText,
+                ));
+            }
         });
 }
 
@@ -224,9 +239,13 @@ pub(crate) fn update_hud(
     time: Res<Time>,
     strings: Res<Strings>,
     game: Res<Game>,
+    settings: Res<Settings>,
     mut score: ScoreQuery,
     mut best: Query<&mut Text, (With<BestText>, Without<ScoreText>)>,
 ) {
+    if settings.chill() {
+        return;
+    }
     if let Ok((mut text, mut transform, mut pop)) = score.single_mut() {
         if game.score != pop.last || text.0.is_empty() {
             text.0 = game.score.to_string();
@@ -246,6 +265,7 @@ pub(crate) fn update_hud(
 pub(crate) fn update_effects(
     time: Res<Time>,
     power: Res<PowerUps>,
+    settings: Res<Settings>,
     balance: Res<Balance>,
     mut icons: Query<(&EffectIcon, &mut Node), Without<EffectBar>>,
     mut bars: Query<(&EffectBar, &mut Node), Without<EffectIcon>>,
@@ -299,7 +319,7 @@ pub(crate) fn update_effects(
     }
     if let Ok((mut text, mut color)) = combo.single_mut() {
         let multiplier = power.multiplier(balance.combo.max_multiplier);
-        let label = if multiplier > 1 {
+        let label = if multiplier > 1 && !settings.chill() {
             format!("x{multiplier}")
         } else {
             String::new()
