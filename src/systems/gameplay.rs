@@ -115,7 +115,7 @@ fn advance_clock(
     settings: Res<Settings>,
 ) {
     let dt = time.delta_secs();
-    if !settings.chill() {
+    if settings.rules().scaling {
         game.elapsed += dt;
     }
     power.slow = (power.slow - dt).max(0.0);

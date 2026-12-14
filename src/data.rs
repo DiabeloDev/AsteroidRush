@@ -1,7 +1,7 @@
 use bevy::prelude::*;
 use serde::Deserialize;
 
-use crate::settings::Language;
+use crate::settings::{Language, Mode};
 
 #[derive(Resource, Deserialize, Clone, Debug)]
 pub(crate) struct Balance {
@@ -122,6 +122,15 @@ pub(crate) struct Strings {
     pub(crate) guide_slow: String,
     pub(crate) guide_magnet: String,
     pub(crate) guide_smash: String,
+}
+
+impl Strings {
+    pub(crate) fn mode_name(&self, mode: Mode) -> &str {
+        match mode {
+            Mode::Normal => &self.mode_normal,
+            Mode::Chill => &self.chill,
+        }
+    }
 }
 
 const BALANCE_RON: &str = include_str!("assets/data/balance.ron");

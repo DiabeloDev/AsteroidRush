@@ -81,3 +81,19 @@ impl Rng {
         low + self.rand() * (high - low)
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn combo_multiplier_is_capped() {
+        let mut power = PowerUps::default();
+        assert_eq!(power.multiplier(5), 1);
+        power.combo = 3;
+        assert_eq!(power.multiplier(5), 4);
+        power.combo = 99;
+        assert_eq!(power.multiplier(5), 5);
+        assert_eq!(power.multiplier(0), 1);
+    }
+}

@@ -460,8 +460,8 @@ fn menu_input(
 
 fn mode_label(strings: &Strings, mode: Mode) -> (String, Color) {
     match mode {
-        Mode::Normal => (strings.mode_normal.clone(), COL_GREEN),
-        Mode::Chill => (strings.chill.clone(), COL_SLOW),
+        Mode::Normal => (strings.mode_name(mode).to_string(), COL_GREEN),
+        Mode::Chill => (strings.mode_name(mode).to_string(), COL_SLOW),
     }
 }
 

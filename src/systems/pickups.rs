@@ -133,7 +133,7 @@ pub(crate) fn collect_pickups(
                 let points = cfg.star_points * power.multiplier(balance.combo.max_multiplier);
                 game.score += points;
                 feedback.play(Sound::Pickup);
-                if !settings.chill() {
+                if settings.rules().scoring {
                     feedback.popup(
                         format!("+{points}"),
                         pos + Vec2::new(0.0, POPUP_STAR_LIFT),

@@ -27,13 +27,14 @@ pub(crate) fn check_collision(
         return;
     }
     let ship = player.translation.truncate();
+    let rules = settings.rules();
     for (entity, transform, sprite, mut rock) in &mut rocks {
         let pos = transform.translation.truncate();
         let dist = pos.distance(ship);
         let reach = rock.radius + balance.player.radius;
         if dist < reach {
-            if settings.chill() || power.smash > 0.0 {
-                let points = if settings.chill() {
+            if !rules.lethal || power.smash > 0.0 {
+                let points = if !rules.scoring {
                     0
                 } else {
                     balance.pickups.smash_points * power.multiplier(balance.combo.max_multiplier)
@@ -50,7 +51,7 @@ pub(crate) fn check_collision(
                 feedback.shake(SMASH_SHAKE);
                 feedback.play(Sound::Shatter);
                 feedback.vibrate(balance.effects.vibrate_shatter_ms);
-                if !settings.chill() {
+                if rules.scoring {
                     feedback.popup(format!("+{points}"), pos, COL_SMASH);
                 }
                 feedback.burst(pos, COL_SMASH, BURST_SHIELD_BREAK);
@@ -90,7 +91,7 @@ pub(crate) fn check_collision(
             return;
         }
         rock.min_dist = rock.min_dist.min(dist);
-        if settings.chill() || rock.passed || pos.y >= ship.y {
+        if !rules.scoring || rock.passed || pos.y >= ship.y {
             continue;
         }
         rock.passed = true;

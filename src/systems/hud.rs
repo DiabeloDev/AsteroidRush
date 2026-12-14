@@ -14,7 +14,7 @@ use crate::config::{
 use crate::data::{Balance, Strings};
 use crate::loader::GameAssets;
 use crate::resources::{Game, PowerUps};
-use crate::settings::Settings;
+use crate::settings::{Mode, Settings};
 use crate::state::AppState;
 use crate::ui::{button_node, button_with, shadow, text};
 
@@ -44,7 +44,7 @@ pub(crate) fn spawn_hud(
     game: Res<Game>,
     settings: Res<Settings>,
 ) {
-    spawn_top_bar(&mut commands, &assets, &strings, &game, settings.chill());
+    spawn_top_bar(&mut commands, &assets, &strings, &game, settings.mode);
     spawn_combo_text(&mut commands, &assets);
     spawn_effect_icons(&mut commands, &assets);
 }
@@ -72,8 +72,9 @@ fn spawn_top_bar(
     assets: &GameAssets,
     strings: &Strings,
     game: &Game,
-    chill: bool,
+    mode: Mode,
 ) {
+    let scoring = mode.rules().scoring;
     let pause_node = Node {
         column_gap: Val::Vw(1.4),
         ..button_node(TOP_BAR_HEIGHT, TOP_BAR_HEIGHT)
@@ -100,8 +101,12 @@ fn spawn_top_bar(
             row.spawn(hud_chip(16.0, JustifySelf::Start)).with_child((
                 text(
                     &assets.font,
-                    if chill { strings.chill.as_str() } else { "0" },
-                    if chill { 5.0 } else { 7.0 },
+                    if scoring {
+                        "0"
+                    } else {
+                        strings.mode_name(mode)
+                    },
+                    if scoring { 7.0 } else { 5.0 },
                     COL_TEXT,
                 ),
                 shadow(),
@@ -123,7 +128,7 @@ fn spawn_top_bar(
                         ));
                     }
                 });
-            if !chill {
+            if scoring {
                 row.spawn(hud_chip(0.0, JustifySelf::End)).with_child((
                     text(
                         &assets.font,
@@ -243,7 +248,7 @@ pub(crate) fn update_hud(
     mut score: ScoreQuery,
     mut best: Query<&mut Text, (With<BestText>, Without<ScoreText>)>,
 ) {
-    if settings.chill() {
+    if !settings.rules().scoring {
         return;
     }
     if let Ok((mut text, mut transform, mut pop)) = score.single_mut() {
@@ -319,7 +324,7 @@ pub(crate) fn update_effects(
     }
     if let Ok((mut text, mut color)) = combo.single_mut() {
         let multiplier = power.multiplier(balance.combo.max_multiplier);
-        let label = if multiplier > 1 && !settings.chill() {
+        let label = if multiplier > 1 && settings.rules().scoring {
             format!("x{multiplier}")
         } else {
             String::new()
