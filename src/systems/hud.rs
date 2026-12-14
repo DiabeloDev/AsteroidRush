@@ -20,6 +20,12 @@ use crate::state::AppState;
 use crate::ui::{button_node, button_with, shadow, text};
 
 const TOP_BAR_HEIGHT: f32 = 12.0;
+const SCORE_TEXT_BUDGET: f32 = 30.0;
+const BEST_TEXT_BUDGET: f32 = 32.0;
+
+fn fit_size(max_size: f32, budget: f32, chars: usize) -> f32 {
+    (budget / chars.max(1) as f32).min(max_size)
+}
 
 #[cfg(target_arch = "wasm32")]
 const TOP_BAR_OFFSET: f32 = 2.0;
@@ -32,11 +38,15 @@ type ScoreQuery<'w, 's> = Query<
     's,
     (
         &'static mut Text,
+        &'static mut TextFont,
         &'static mut UiTransform,
         &'static mut ScorePop,
     ),
     (With<ScoreText>, Without<BestText>),
 >;
+
+type BestQuery<'w, 's> =
+    Query<'w, 's, (&'static mut Text, &'static mut TextFont), (With<BestText>, Without<ScoreText>)>;
 
 pub(crate) fn spawn_hud(
     mut commands: Commands,
@@ -130,11 +140,12 @@ fn spawn_top_bar(
                     }
                 });
             if scoring {
+                let best_label = format!("{}{}", strings.hud_best, game.best);
                 row.spawn(hud_chip(0.0, JustifySelf::End)).with_child((
                     text(
                         &assets.font,
                         format!("{}{}", strings.hud_best, game.best),
-                        3.8,
+                        fit_size(3.8, BEST_TEXT_BUDGET, best_label.chars().count()),
                         COL_GOLD,
                     ),
                     BestText,
@@ -247,24 +258,27 @@ pub(crate) fn update_hud(
     game: Res<Game>,
     settings: Res<Settings>,
     mut score: ScoreQuery,
-    mut best: Query<&mut Text, (With<BestText>, Without<ScoreText>)>,
+    mut best: BestQuery,
 ) {
     if !settings.rules().scoring {
         return;
     }
-    if let Ok((mut text, mut transform, mut pop)) = score.single_mut() {
+    if let Ok((mut text, mut font, mut transform, mut pop)) = score.single_mut() {
         if game.score != pop.last || text.0.is_empty() {
             text.0 = game.score.to_string();
             pop.last = game.score;
             pop.t = 1.0;
+            font.font_size = FontSize::Vw(fit_size(7.0, SCORE_TEXT_BUDGET, text.0.chars().count()));
         }
         if pop.t > 0.0 {
             pop.t = (pop.t - time.delta_secs() * SCORE_POP_SPEED).max(0.0);
             transform.scale = Vec2::splat(1.0 + SCORE_POP_SCALE * pop.t * pop.t);
         }
     }
-    if let Ok(mut text) = best.single_mut() {
-        text.set_if_neq(Text::new(format!("{}{}", strings.hud_best, game.best)));
+    if let Ok((mut text, mut font)) = best.single_mut() {
+        let label = format!("{}{}", strings.hud_best, game.best);
+        font.font_size = FontSize::Vw(fit_size(3.8, BEST_TEXT_BUDGET, label.chars().count()));
+        text.set_if_neq(Text::new(label));
     }
 }
 
