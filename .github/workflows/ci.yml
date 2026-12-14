@@ -31,4 +31,6 @@ jobs:
       - uses: Swatinem/rust-cache@v2
       - name: Install system libraries
         run: sudo apt-get update && sudo apt-get install -y pkg-config libasound2-dev libudev-dev libwayland-dev libxkbcommon-dev libx11-dev libxcursor-dev libxi-dev libxrandr-dev
+      - run: cargo fmt --check
+      - run: cargo clippy --all-targets --profile ci -- -D warnings
       - run: cargo test --lib --profile ci

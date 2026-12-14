@@ -1,5 +1,6 @@
 use bevy::prelude::*;
 
+use super::MenuText;
 use crate::components::{LanguageButton, SettingsButton, SettingsClose, SettingsOverlay};
 use crate::config::{COL_BG, COL_GREEN, COL_PANEL_SOFT, COL_TEXT};
 use crate::data::{Strings, load_strings};
@@ -65,9 +66,7 @@ pub(super) fn spawn_settings(
 
 pub(super) fn settings_input(
     mut commands: Commands,
-    assets: Res<GameAssets>,
-    strings: Res<Strings>,
-    settings: Res<Settings>,
+    ctx: MenuText,
     pointer: Pointer,
     open: Query<&Interaction, (With<SettingsButton>, Changed<Interaction>)>,
     close: Query<&Interaction, (With<SettingsClose>, Changed<Interaction>)>,
@@ -80,7 +79,7 @@ pub(super) fn settings_input(
             commands.entity(entity).despawn();
         }
     } else if open.iter().any(|i| *i == Interaction::Pressed) {
-        spawn_settings(&mut commands, &assets, &strings, &settings);
+        spawn_settings(&mut commands, &ctx.assets, &ctx.strings, &ctx.settings);
     }
 }
 

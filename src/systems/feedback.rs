@@ -12,7 +12,7 @@ use crate::config::{
 use crate::haptics;
 use crate::loader::GameAssets;
 use crate::resources::{Rng, Shake};
-use crate::settings::Settings;
+use crate::settings::{Rules, Settings};
 use crate::state::AppState;
 
 #[derive(SystemParam)]
@@ -25,6 +25,10 @@ pub(crate) struct Feedback<'w, 's> {
 }
 
 impl Feedback<'_, '_> {
+    pub(crate) fn rules(&self) -> Rules {
+        self.settings.rules()
+    }
+
     pub(crate) fn play(&mut self, sound: Sound) {
         if self.settings.sfx {
             self.commands.spawn((

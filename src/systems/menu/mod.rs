@@ -1,4 +1,5 @@
 use bevy::color::Alpha;
+use bevy::ecs::system::SystemParam;
 use bevy::prelude::*;
 
 mod guide;
@@ -61,16 +62,26 @@ impl Plugin for MenuPlugin {
     }
 }
 
+#[derive(SystemParam)]
+pub(super) struct MenuText<'w> {
+    pub(super) assets: Res<'w, GameAssets>,
+    pub(super) strings: Res<'w, Strings>,
+    pub(super) settings: Res<'w, Settings>,
+}
+
 fn spawn_menu(
     mut commands: Commands,
-    assets: Res<GameAssets>,
+    ctx: MenuText,
     game: Res<Game>,
     arena: Res<Arena>,
-    strings: Res<Strings>,
-    settings: Res<Settings>,
     mut reopen: ResMut<ReopenSettings>,
     mut rng: ResMut<Rng>,
 ) {
+    let MenuText {
+        assets,
+        strings,
+        settings,
+    } = ctx;
     if reopen.0 {
         reopen.0 = false;
         spawn_settings(&mut commands, &assets, &strings, &settings);
@@ -266,12 +277,14 @@ fn drift_rocks(
     }
 }
 
+type OverlayFilter = Or<(With<GuideOverlay>, With<SettingsOverlay>)>;
+
 fn menu_input(
     mut feedback: Feedback,
     pointer: Pointer,
     buttons: Query<&Interaction, With<Button>>,
     play_button: Query<&Interaction, (With<PlayButton>, Changed<Interaction>)>,
-    overlay: Query<(), Or<(With<GuideOverlay>, With<SettingsOverlay>)>>,
+    overlay: Query<(), OverlayFilter>,
     mut pending: Local<bool>,
     mut next: ResMut<NextState<AppState>>,
 ) {

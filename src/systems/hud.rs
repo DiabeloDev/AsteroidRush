@@ -1,4 +1,5 @@
 use bevy::color::Alpha;
+use bevy::ecs::system::SystemParam;
 use bevy::prelude::*;
 use bevy::text::FontSize;
 
@@ -267,16 +268,21 @@ pub(crate) fn update_hud(
     }
 }
 
+#[derive(SystemParam)]
+pub(crate) struct EffectWidgets<'w, 's> {
+    icons: Query<'w, 's, (&'static EffectIcon, &'static mut Node), Without<EffectBar>>,
+    bars: Query<'w, 's, (&'static EffectBar, &'static mut Node), Without<EffectIcon>>,
+    images: Query<'w, 's, (&'static EffectImage, &'static mut ImageNode)>,
+    combo: Query<'w, 's, (&'static mut Text, &'static mut TextColor), With<ComboText>>,
+    count: Query<'w, 's, &'static mut Text, (With<ShieldCount>, Without<ComboText>)>,
+}
+
 pub(crate) fn update_effects(
     time: Res<Time>,
     power: Res<PowerUps>,
     settings: Res<Settings>,
     balance: Res<Balance>,
-    mut icons: Query<(&EffectIcon, &mut Node), Without<EffectBar>>,
-    mut bars: Query<(&EffectBar, &mut Node), Without<EffectIcon>>,
-    mut images: Query<(&EffectImage, &mut ImageNode)>,
-    mut combo: Query<(&mut Text, &mut TextColor), With<ComboText>>,
-    mut count: Query<&mut Text, (With<ShieldCount>, Without<ComboText>)>,
+    mut widgets: EffectWidgets,
 ) {
     let remaining = |kind: PickupKind| match kind {
         PickupKind::Shield => power.shield as f32 / balance.pickups.shield_max.max(1) as f32,
@@ -285,7 +291,7 @@ pub(crate) fn update_effects(
         PickupKind::Smash => power.smash / balance.pickups.smash_secs.max(0.01),
         PickupKind::Star => 0.0,
     };
-    for (icon, node) in &mut icons {
+    for (icon, node) in &mut widgets.icons {
         let display = if remaining(icon.0) > 0.0 {
             Display::Flex
         } else {
@@ -301,7 +307,7 @@ pub(crate) fn update_effects(
         _ => f32::MAX,
     };
     let visible = (time.elapsed_secs() * POWER_WARN_BLINK_HZ).fract() < 0.5;
-    for (image, mut node) in &mut images {
+    for (image, mut node) in &mut widgets.images {
         let left = seconds(image.0);
         let alpha = if left > 0.0 && left <= POWER_WARN_SECS && !visible {
             0.0
@@ -310,11 +316,11 @@ pub(crate) fn update_effects(
         };
         node.color.set_alpha(alpha);
     }
-    for (bar, node) in &mut bars {
+    for (bar, node) in &mut widgets.bars {
         let width = Val::Percent(remaining(bar.0).clamp(0.0, 1.0) * 100.0);
         node.map_unchanged(|node| &mut node.width).set_if_neq(width);
     }
-    if let Ok(mut text) = count.single_mut() {
+    if let Ok(mut text) = widgets.count.single_mut() {
         let label = if power.shield > 1 {
             format!("x{}", power.shield)
         } else {
@@ -322,7 +328,7 @@ pub(crate) fn update_effects(
         };
         text.set_if_neq(Text::new(label));
     }
-    if let Ok((mut text, mut color)) = combo.single_mut() {
+    if let Ok((mut text, mut color)) = widgets.combo.single_mut() {
         let multiplier = power.multiplier(balance.combo.max_multiplier);
         let label = if multiplier > 1 && settings.rules().scoring {
             format!("x{multiplier}")

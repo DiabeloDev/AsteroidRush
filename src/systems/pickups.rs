@@ -13,7 +13,6 @@ use crate::config::{
 use crate::data::Balance;
 use crate::loader::GameAssets;
 use crate::resources::{Arena, Game, PowerUps, Rng};
-use crate::settings::Settings;
 use crate::state::AppState;
 use crate::systems::feedback::Feedback;
 
@@ -111,7 +110,6 @@ pub(crate) fn collect_pickups(
     balance: Res<Balance>,
     mut game: ResMut<Game>,
     mut power: ResMut<PowerUps>,
-    settings: Res<Settings>,
     player: Single<&Transform, With<Player>>,
     pickups: Query<(Entity, &Transform, &Pickup)>,
 ) {
@@ -119,6 +117,7 @@ pub(crate) fn collect_pickups(
         return;
     }
     let cfg = &balance.pickups;
+    let scoring = feedback.rules().scoring;
     let ship = player.translation.truncate();
     for (entity, transform, pickup) in &pickups {
         let pos = transform.translation.truncate();
@@ -133,7 +132,7 @@ pub(crate) fn collect_pickups(
                 let points = cfg.star_points * power.multiplier(balance.combo.max_multiplier);
                 game.score += points;
                 feedback.play(Sound::Pickup);
-                if settings.rules().scoring {
+                if scoring {
                     feedback.popup(
                         format!("+{points}"),
                         pos + Vec2::new(0.0, POPUP_STAR_LIFT),

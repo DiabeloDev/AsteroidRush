@@ -9,7 +9,6 @@ use crate::config::{
 };
 use crate::data::Balance;
 use crate::resources::{Game, PowerUps};
-use crate::settings::Settings;
 use crate::storage::save_best;
 use crate::systems::feedback::Feedback;
 
@@ -19,7 +18,6 @@ pub(crate) fn check_collision(
     balance: Res<Balance>,
     mut power: ResMut<PowerUps>,
     mut game: ResMut<Game>,
-    settings: Res<Settings>,
     player: Single<&Transform, With<Player>>,
     mut rocks: Query<(Entity, &Transform, &Sprite, &mut Rock)>,
 ) {
@@ -27,7 +25,7 @@ pub(crate) fn check_collision(
         return;
     }
     let ship = player.translation.truncate();
-    let rules = settings.rules();
+    let rules = feedback.rules();
     for (entity, transform, sprite, mut rock) in &mut rocks {
         let pos = transform.translation.truncate();
         let dist = pos.distance(ship);
